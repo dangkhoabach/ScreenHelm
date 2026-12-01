@@ -233,7 +233,7 @@ struct DisplaySections: View {
                 if rates.count > 1 {
                     Picker("Refresh rate", selection: Binding(get: { current.roundedRate }, set: { modes.setRefreshRate($0, on: display) })) {
                         ForEach(rates, id: \.self) { rate in
-                            Text(verbatim: rateLabel(rate, current: current, all: all)).tag(rate)
+                            Text(verbatim: DisplayModes.rateLabel(rate, like: current, in: all)).tag(rate)
                         }
                     }
                 }
@@ -293,11 +293,6 @@ struct DisplaySections: View {
         guard otherWidth > 0, other.bounds.width > 0 else { return nil }
         return DisplayModes.resolution(matching: Double(other.bounds.width) / otherWidth, widthMillimeters: Self.widthMillimeters(of: display.id),
                                        like: current, in: all)
-    }
-
-    private func rateLabel(_ rate: Int, current: DisplayModeInfo, all: [DisplayModeInfo]) -> String {
-        let mode = DisplayModes.mode(like: current, atRate: rate, in: all)
-        return mode?.isProMotion == true ? "ProMotion" : "\(rate) Hz"
     }
 
     private func resolutionRow(_ resolution: DisplayResolution, current: DisplayModeInfo?, all: [DisplayModeInfo]) -> some View {

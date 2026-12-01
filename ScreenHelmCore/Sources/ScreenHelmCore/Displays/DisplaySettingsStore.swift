@@ -17,6 +17,9 @@ public struct DisplayProfile: Codable, Equatable, Sendable {
     public var favoriteModes: [DisplayResolution]
     /// What the menu bar panel shows for this display.
     public var panelControls: Set<DisplayPanelControl>
+    /// The panel's defaults when this profile was last saved; a control a
+    /// later version adds to them is shown once, and stays off when switched off.
+    public var panelDefaultsSeen: Set<DisplayPanelControl>
     public var ddc: DDCSettings
     /// The user's names for the monitor's inputs, by DDC value.
     public var inputNames: [UInt16: String]
@@ -50,6 +53,7 @@ public struct DisplayProfile: Codable, Equatable, Sendable {
         self.picture = picture
         self.favoriteModes = favoriteModes
         self.panelControls = panelControls
+        self.panelDefaultsSeen = DisplayPanelControl.defaults
         self.ddc = ddc
         self.inputNames = inputNames
         self.ddcValues = ddcValues
@@ -75,6 +79,9 @@ public struct DisplayProfile: Codable, Equatable, Sendable {
         picture = try c.decodeIfPresent(PictureAdjustment.self, forKey: .picture) ?? d.picture
         favoriteModes = try c.decodeIfPresent([DisplayResolution].self, forKey: .favoriteModes) ?? d.favoriteModes
         panelControls = try c.decodeIfPresent(Set<DisplayPanelControl>.self, forKey: .panelControls) ?? d.panelControls
+        let seen = try c.decodeIfPresent(Set<DisplayPanelControl>.self, forKey: .panelDefaultsSeen) ?? DisplayPanelControl.earlierDefaults
+        panelControls.formUnion(DisplayPanelControl.defaults.subtracting(seen))
+        panelDefaultsSeen = DisplayPanelControl.defaults
         ddc = try c.decodeIfPresent(DDCSettings.self, forKey: .ddc) ?? d.ddc
         inputNames = try c.decodeIfPresent([UInt16: String].self, forKey: .inputNames) ?? d.inputNames
         ddcValues = try c.decodeIfPresent([UInt8: UInt16].self, forKey: .ddcValues) ?? d.ddcValues
@@ -121,7 +128,9 @@ public enum DisplayPanelControl: String, Codable, Sendable, CaseIterable {
     /// A menu with rotation, main display, mirroring and switching off.
     case more
 
-    public static let defaults: Set<DisplayPanelControl> = [.brightness, .volume, .resolution, .hiDPI, .notch, .xdr, .more]
+    public static let defaults: Set<DisplayPanelControl> = [.brightness, .volume, .resolution, .refreshRate, .hiDPI, .notch, .xdr, .more]
+    /// The defaults of profiles saved before they were remembered.
+    static let earlierDefaults: Set<DisplayPanelControl> = [.brightness, .volume, .resolution, .hiDPI, .notch, .xdr, .more]
 }
 
 /// How one monitor is talked to over DDC; the defaults suit most.

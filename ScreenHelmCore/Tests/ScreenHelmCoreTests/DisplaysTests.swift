@@ -95,6 +95,17 @@ private let macBookModes: [DisplayModeInfo] = [
         #expect(DisplayModes.mode(like: current, atRate: 75, in: macBookModes) == nil)
     }
 
+    /// The variable rate of a ProMotion panel is named, not given in hertz.
+    @Test func proMotionIsNamedInTheRateList() {
+        let current = macBookModes.first { $0.number == 66 }!
+        var proMotion = current
+        proMotion.isProMotion = true
+        let modes = macBookModes.filter { $0.number != 66 } + [proMotion]
+        #expect(DisplayModes.rateLabel(120, like: current, in: modes) == "ProMotion")
+        #expect(DisplayModes.rateLabel(60, like: current, in: modes) == "60 Hz")
+        #expect(DisplayModes.rateLabel(120, like: current, in: macBookModes) == "120 Hz")
+    }
+
     @Test func theCameraHousingPairSharesWidthAndRate() {
         let withNotch = macBookModes.first { $0.number == 66 }!
         let twin = DisplayModes.notchTwin(of: withNotch, in: macBookModes)
@@ -452,6 +463,20 @@ private func sampleEDID(extensionBlock: Bool = false) -> Data {
         #expect(loaded["old"]?.xdrMaxNits == 1200)
         #expect(loaded["old"]?.panelControls == DisplayPanelControl.defaults)
         #expect(loaded["broken"] == nil)
+    }
+
+    /// A control added to the panel's defaults shows once on a profile saved
+    /// before, and stays off once the user switches it off.
+    @Test func aNewPanelDefaultIsShownOnceOnOlderProfiles() throws {
+        let store = try store()
+        try store.dbQueue.write { db in
+            try db.execute(sql: "INSERT INTO display_profile (key, json) VALUES ('old', '{\"panelControls\":[\"brightness\",\"input\"]}')")
+        }
+        var profile = try #require(try store.load(DisplayProfile.self, from: .profile)["old"])
+        #expect(profile.panelControls == [.brightness, .input, .refreshRate])
+        profile.panelControls.remove(.refreshRate)
+        try store.save(profile, key: "old", in: .profile)
+        #expect(try store.load(DisplayProfile.self, from: .profile)["old"]?.panelControls == [.brightness, .input])
     }
 
     @Test func theJournalKeepsWhatOutlivesTheApp() throws {

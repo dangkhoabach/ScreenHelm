@@ -94,6 +94,12 @@ public enum DisplayModes {
         mode(for: current.resolution, near: Double(rate), in: modes.filter { $0.roundedRate == rate })
     }
 
+    /// How a rate of the current size is named in a list: the variable rate
+    /// of a ProMotion panel by that name, any other by its hertz.
+    public static func rateLabel(_ rate: Int, like current: DisplayModeInfo, in modes: [DisplayModeInfo]) -> String {
+        mode(like: current, atRate: rate, in: modes)?.isProMotion == true ? "ProMotion" : "\(rate) Hz"
+    }
+
     /// On a display with a camera housing, each size comes twice: one that
     /// reaches the top of the panel, around the housing, and one that stops
     /// below it. They share the width, sharpness and rate, and differ in

@@ -268,12 +268,20 @@ struct DisplayPanelBlock: View {
             if rates.count > 1 {
                 Menu {
                     ForEach(rates, id: \.self) { rate in
-                        Button { modes.setRefreshRate(rate, on: display) } label: { Text(verbatim: "\(rate) Hz") }
+                        let name = DisplayModes.rateLabel(rate, like: current, in: all)
+                        Button { modes.setRefreshRate(rate, on: display) } label: {
+                            if rate == current.roundedRate {
+                                Label { Text(verbatim: name) } icon: { Image(systemName: "checkmark") }
+                            } else {
+                                Text(verbatim: name)
+                            }
+                        }
                     }
                 } label: {
-                    Text(verbatim: "\(current.roundedRate) Hz")
+                    Text(verbatim: DisplayModes.rateLabel(current.roundedRate, like: current, in: all))
                 }
                 .fixedSize()
+                .help(Text("Refresh rate"))
             }
         }
     }
