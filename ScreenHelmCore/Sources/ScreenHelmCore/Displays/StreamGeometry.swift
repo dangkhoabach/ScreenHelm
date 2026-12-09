@@ -133,7 +133,31 @@ public struct StreamConfig: Codable, Equatable, Identifiable, Sendable {
     }
 }
 
+/// One of an app's windows as screen capture lists it, for choosing the one to show.
+public struct StreamWindowInfo: Equatable, Sendable {
+    public var layer: Int
+    public var size: CGSize
+    public var isOnScreen: Bool
+    public var title: String?
+
+    public init(layer: Int, size: CGSize, isOnScreen: Bool, title: String?) {
+        self.layer = layer
+        self.size = size
+        self.isOnScreen = isOnScreen
+        self.title = title
+    }
+}
+
 public enum StreamGeometry {
+    /// The window of an app to show: a normal window, the one with the title when one is asked for, on
+    /// screen before minimized. An app also owns thin hidden strips (such as the title bars kept for full
+    /// screen), listed before its windows; they are left out by their height.
+    public static func windowIndex(_ windows: [StreamWindowInfo], title: String) -> Int? {
+        let sized = windows.indices.filter { windows[$0].layer == 0 && windows[$0].size.width > 60 && windows[$0].size.height > 60 }
+        let ordered = sized.filter { windows[$0].isOnScreen } + sized.filter { !windows[$0].isOnScreen }
+        return ordered.first { title.isEmpty || windows[$0].title == title } ?? ordered.first
+    }
+
     /// A crop that leaves something to show.
     public static func isUsable(_ crop: UnitRect) -> Bool {
         crop.x0 >= 0 && crop.y0 >= 0 && crop.x1 <= 1 && crop.y1 <= 1 && crop.x1 - crop.x0 >= 0.02 && crop.y1 - crop.y0 >= 0.02

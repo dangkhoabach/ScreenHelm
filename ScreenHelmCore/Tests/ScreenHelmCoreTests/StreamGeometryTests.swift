@@ -8,6 +8,30 @@ import Testing
     /// The lower half of a TV, for an ultra-wide desktop on it.
     private let lowerHalf = UnitRect(x0: 0, y0: 0.5, x1: 1, y1: 1)
 
+    @Test func aWindowOfAnAppIsNotOneOfItsHiddenStrips() {
+        // As QuickTime Player lists them: title bar strips, some on another display, before its one window.
+        let strip = StreamWindowInfo(layer: 0, size: CGSize(width: 2560, height: 30), isOnScreen: false, title: nil)
+        let bar = StreamWindowInfo(layer: 0, size: CGSize(width: 1800, height: 39), isOnScreen: false, title: nil)
+        let movie = StreamWindowInfo(layer: 0, size: CGSize(width: 958, height: 402), isOnScreen: true, title: "sprite-fright.mp4")
+        #expect(StreamGeometry.windowIndex([strip, bar, bar, movie, strip], title: "") == 3)
+        #expect(StreamGeometry.windowIndex([strip, bar], title: "") == nil)
+    }
+
+    @Test func aWindowOnScreenComesBeforeAMinimizedOne() {
+        let minimized = StreamWindowInfo(layer: 0, size: CGSize(width: 800, height: 600), isOnScreen: false, title: "Notes")
+        let shown = StreamWindowInfo(layer: 0, size: CGSize(width: 800, height: 600), isOnScreen: true, title: "Draft")
+        let menu = StreamWindowInfo(layer: 101, size: CGSize(width: 300, height: 400), isOnScreen: true, title: nil)
+        #expect(StreamGeometry.windowIndex([minimized, menu, shown], title: "") == 2)
+        #expect(StreamGeometry.windowIndex([minimized], title: "") == 0)
+    }
+
+    @Test func aWindowWithTheTitleIsChosenWhenThereIsOne() {
+        let notes = StreamWindowInfo(layer: 0, size: CGSize(width: 800, height: 600), isOnScreen: true, title: "Notes")
+        let draft = StreamWindowInfo(layer: 0, size: CGSize(width: 800, height: 600), isOnScreen: false, title: "Draft")
+        #expect(StreamGeometry.windowIndex([notes, draft], title: "Draft") == 1)
+        #expect(StreamGeometry.windowIndex([notes, draft], title: "Gone") == 0)
+    }
+
     @Test func theCropCountsFromTheTopAndTheLayerFromTheBottom() {
         #expect(StreamGeometry.contentsRect(for: full) == CGRect(x: 0, y: 0, width: 1, height: 1))
         #expect(StreamGeometry.contentsRect(for: lowerHalf) == CGRect(x: 0, y: 0, width: 1, height: 0.5))

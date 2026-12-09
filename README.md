@@ -204,7 +204,7 @@ Development certificate also keeps the Keychain from asking for the HTTP token a
 Tests:
 
 ```zsh
-cd ScreenHelmCore && swift test   # 119 tests
+cd ScreenHelmCore && swift test   # 122 tests
 xcodebuild test -project ScreenHelm.xcodeproj -scheme ScreenHelmApp -destination 'platform=macOS'   # 84 tests
 ```
 

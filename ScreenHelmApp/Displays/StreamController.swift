@@ -268,9 +268,10 @@ final class StreamSession: NSObject, SCStreamDelegate, NSWindowDelegate {
                 sourcePixels = CGSize(width: CGFloat(CGDisplayPixelsWide(id)) * CGFloat(filter.pointPixelScale),
                                       height: CGFloat(CGDisplayPixelsHigh(id)) * CGFloat(filter.pointPixelScale))
             case .window(let bundleID, let title):
-                let candidates = content.windows.filter { $0.owningApplication?.bundleIdentifier == bundleID && $0.windowLayer == 0 && $0.frame.width > 60 }
-                guard let source = candidates.first(where: { title.isEmpty || $0.title == title }) ?? candidates.first
-                else { return end("The window to show isn't open.") }
+                let windows = content.windows.filter { $0.owningApplication?.bundleIdentifier == bundleID }
+                let infos = windows.map { StreamWindowInfo(layer: $0.windowLayer, size: $0.frame.size, isOnScreen: $0.isOnScreen, title: $0.title) }
+                guard let index = StreamGeometry.windowIndex(infos, title: title) else { return end("The window to show isn't open.") }
+                let source = windows[index]
                 filter = SCContentFilter(desktopIndependentWindow: source)
                 sourceWindow = (source.windowID, source.frame.size)
                 sourcePixels = CGSize(width: source.frame.width * CGFloat(filter.pointPixelScale), height: source.frame.height * CGFloat(filter.pointPixelScale))
