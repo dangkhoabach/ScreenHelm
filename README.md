@@ -1,5 +1,7 @@
 # ScreenHelm
 
+![A window of QuickTime Player, mirrored in a floating picture in picture window](docs/screenshots/picture-in-picture.webp)
+
 Every display of your Mac, steered from one place. A native macOS menu bar app (Swift, SwiftUI)
 for brightness, resolutions, arrangement, virtual screens and picture in picture.
 
