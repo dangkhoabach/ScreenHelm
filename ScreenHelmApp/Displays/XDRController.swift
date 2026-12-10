@@ -180,8 +180,7 @@ final class XDRController {
         }
         sliders[display.id] = value
         if triggers[display.id] == nil, let frame = screen(for: display.id)?.frame {
-            // One pixel in the top left corner, brighter than white.
-            triggers[display.id] = EDRLayerWindow(frame: NSRect(x: frame.minX, y: frame.maxY - 1, width: 1, height: 1), value: 1.6, multiply: false)
+            triggers[display.id] = EDRLayerWindow(frame: Self.triggerFrame(on: frame), value: 1.6, multiply: false)
             if settings.displaysXDRPauseNightShift, SystemToggles.nightShift == true {
                 SystemToggles.setNightShift(false)
                 pausedNightShift = true
@@ -200,8 +199,18 @@ final class XDRController {
         DisplaySafety.shared.updatePanicHotKey()
     }
 
+    /// One pixel in the top left corner, brighter than white.
+    private static func triggerFrame(on screen: NSRect) -> NSRect {
+        NSRect(x: screen.minX, y: screen.maxY - 1, width: 1, height: 1)
+    }
+
     private func apply(_ display: DisplayInfo) {
         guard let slider = sliders[display.id] else { return }
+        // Opening or closing the lid moves the displays; left behind, the
+        // pixel would sit on another display and this one lose its range.
+        if let trigger = triggers[display.id], let frame = screen(for: display.id)?.frame {
+            trigger.setFrame(Self.triggerFrame(on: frame))
+        }
         let profile = DisplayManager.shared.profile(for: display)
         let headroom = screen(for: display.id)?.maximumExtendedDynamicRangeColorComponentValue
         // Until macOS has switched the range on there is nothing to go into.
