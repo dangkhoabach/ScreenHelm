@@ -5,25 +5,28 @@
 Every display of your Mac, steered from one place. A native macOS menu bar app (Swift, SwiftUI)
 for brightness, resolutions, arrangement, virtual screens and picture in picture.
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/display-dark.webp"><img src="docs/screenshots/display-light.webp" alt="A display page: overview, brightness in nits and XDR brightness"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/display-dark.webp"><img src="docs/screenshots/display-light.webp" alt="The Displays page: the displays on their desk, the brightness dial in nits, and resolutions as tiles"></picture>
 
 ## What it does
 
-- **One page for each display.** The sidebar lists every connected display, then
-  Arrangement, Virtual Screens, Picture in Picture, Shortcuts, Automation and Settings. The menu
-  bar panel has the everyday controls for each display, as you choose for each: brightness,
-  volume, resolution, refresh rate, input, reference preset, switches for HiDPI, the area beside
-  the camera housing and XDR, and a menu to rotate a display, make it the main one, mirror it or
-  switch it off. Below them: Night Shift with its strength, True Tone and Dark Mode.
-- **Brightness on one slider,** whatever is behind it: the backlight of an Apple display, a
-  monitor's own setting over DDC, or software dimming for the rest (the color table, or a dark
-  overlay). With a switch on, the keyboard's brightness and volume keys and an on-screen display
-  work for the monitors macOS ignores. On an XDR display the slider can go past 100%, up to a
-  limit you set.
+- **Your displays on a desk.** The Displays page draws every connected display to scale, where
+  macOS has it. Click one to set it, drag it to where it stands, and use Identify to show each
+  display's name on the display itself. What changes often is in cards beside the brightness
+  dial; everything else is in groups below.
+- **A panel in the menu bar.** A card for each display with its own dial and the controls you
+  choose for it: brightness, volume, resolution, refresh rate, input, reference preset, HiDPI and
+  the area beside the camera housing, and a menu to show it in a floating window, rotate it, make
+  it the main one, mirror it or switch it off. Below them: Night Shift with its strength, True
+  Tone, Dark Mode and XDR.
+- **Brightness on one dial,** turned by dragging or with the arrow keys, whatever is behind it:
+  the backlight of an Apple display, a monitor's own setting over DDC, or software dimming for
+  the rest (the color table, or a dark overlay). With a switch on, the keyboard's brightness and
+  volume keys and an on-screen display work for the monitors macOS ignores. On an XDR display the
+  dial can go past 100%, up to a limit you set.
 - **Every resolution the display reports,** including the ones System Settings hides, with
-  favorites, a slider between larger text and more space, the refresh rate, HiDPI, the area
-  beside the camera housing, rotation, HDR, reference presets and the color profile. More sharp
-  sizes can be added to a display's own override file.
+  favorites, tiles from larger text to more space, the refresh rate, HiDPI, the area beside the
+  camera housing, rotation, HDR, reference presets and the color profile. More sharp sizes can be
+  added to a display's own override file.
 - **Picture adjustments.** Contrast, gamma, color temperature, gains, inverted colors, the
   number of color steps and dithering. Brightness that follows the built-in display, by
   percentage or by nits, or the light in the room. Night Shift and True Tone switched off while
@@ -32,11 +35,11 @@ for brightness, resolutions, arrangement, virtual screens and picture in picture
   set of displays and put back when macOS changes it; a display switched off without pulling its
   cable; a Shortcut run or a file opened when displays come and go; the Mac kept awake while a
   chosen display is connected; Sidecar.
-- **Virtual screens and picture in picture.** A display with nothing plugged in, from a template
-  or in the shape of a real one. A live copy of a display or a window in a floating window or
-  across another display: turned, mirrored, cropped (by dragging over the display, too),
-  filtered, with a `.cube` lookup table, in HDR on macOS 15 and later, and with the pointer
-  hidden over the display it covers.
+- **Virtual screens and picture in picture.** A display with nothing plugged in, started from a
+  shape, such as ultrawide or portrait, or in the shape of a real one. A live copy of a display
+  or a window in a floating window or across another display: turned, mirrored, cropped (by
+  dragging over the display, too), filtered, with a `.cube` lookup table, in HDR on macOS 15 and
+  later, and with the pointer hidden over the display it covers.
 - **Shortcuts and automation.** Shortcuts you record (none is set until you do), actions for the
   Shortcuts app, and, once you turn them on, the command line, `screenhelm://` links and HTTP on
   your own Mac. Display groups, active by a rule you choose, that can keep text the same size on
@@ -53,12 +56,12 @@ It runs in the menu bar, in English and Vietnamese, light and dark.
 
 <table>
   <tr>
-    <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/arrangement-dark.webp"><img src="docs/screenshots/arrangement-light.webp" alt="Arrangement: the built-in display and a virtual screen dragged into place"></picture></td>
-    <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/virtual-dark.webp"><img src="docs/screenshots/virtual-light.webp" alt="Virtual Screens: a 5K screen with HiDPI and its refresh rates"></picture></td>
+    <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/arrangement-dark.webp"><img src="docs/screenshots/arrangement-light.webp" alt="Three displays on the desk: a laptop, a monitor and a virtual screen, whose brightness dial is at 69%"></picture></td>
+    <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/virtual-dark.webp"><img src="docs/screenshots/virtual-light.webp" alt="Virtual Screens: a connected screen with its live picture, and the shapes to start from"></picture></td>
   </tr>
   <tr>
-    <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/pip-dark.webp"><img src="docs/screenshots/pip-light.webp" alt="Picture in Picture: a copy of the built-in display, with turning, mirroring and cropping"></picture></td>
-    <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/panel-dark.webp"><img src="docs/screenshots/panel-light.webp" alt="The menu bar panel with the controls for each display"></picture></td>
+    <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/pip-dark.webp"><img src="docs/screenshots/pip-light.webp" alt="Picture in Picture: a copy of a virtual screen, with turning, mirroring and cropping"></picture></td>
+    <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/panel-dark.webp"><img src="docs/screenshots/panel-light.webp" alt="The menu bar panel: a card with a dial for each display, and tiles for Night Shift, True Tone, Dark Mode and XDR"></picture></td>
   </tr>
 </table>
 
@@ -72,9 +75,9 @@ Changing displays needs no permission. These are asked for only when you use wha
 | Permission | Used for | Without it |
 | :--- | :--- | :--- |
 | Accessibility | The keyboard's brightness and volume keys for other displays, and finding the display of the window in front | The keys keep doing only what macOS does with them |
-| Screen Recording | Picture in picture | No picture in picture; the rest works |
+| Screen Recording | Picture in picture, and the small live picture of a virtual screen | Neither of them; the rest works |
 | Automation (System Events) | Switching between light and dark, from the menu bar panel or a shortcut | Asked the first time; the rest works |
-| An administrator's password | Adding resolutions to a display (its page › More Resolutions), each time the file is installed or removed | Nothing is installed |
+| An administrator's password | Adding resolutions to a display (Displays › Resolution › More Resolutions), each time the file is installed or removed | Nothing is installed |
 
 ScreenHelm is not sandboxed: the display calls, DDC and the override file installer don't work
 from the sandbox.
@@ -162,6 +165,7 @@ ScreenHelm quits, when it next starts, and, should the app be killed, through a 
   needs Screen Recording, which macOS asks about again roughly every month.
 - A connected display keeps the Mac awake only while the Mac is plugged in or its battery is
   above 20%.
+- The Sidecar section for connecting an iPad does not appear in 2.0.0, nor in earlier versions.
 - Not there yet: the connection's color mode (RGB or YCbCr, bit depth), HDMI-CEC, TVs over the
   network, EDID overrides, brightness boost for other makers' HDR monitors, and software volume
   for speakers that have none. Switching the built-in display off, and rotating it, are behind a
@@ -206,8 +210,8 @@ Development certificate also keeps the Keychain from asking for the HTTP token a
 Tests:
 
 ```zsh
-cd ScreenHelmCore && swift test   # 122 tests
-xcodebuild test -project ScreenHelm.xcodeproj -scheme ScreenHelmApp -destination 'platform=macOS'   # 84 tests
+cd ScreenHelmCore && swift test   # 133 tests
+xcodebuild test -project ScreenHelm.xcodeproj -scheme ScreenHelmApp -destination 'platform=macOS'   # 90 tests
 ```
 
 The tests that change real displays (they make virtual screens, move the brightness and put it
