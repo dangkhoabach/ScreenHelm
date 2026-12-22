@@ -64,7 +64,7 @@ struct VirtualScreensPage: View {
                 if !controller.isAvailable {
                     Label("This version of macOS doesn't offer the call this needs.", systemImage: "info.circle").foregroundStyle(Theme.softText)
                 } else {
-                    ForEach(controller.screens) { VirtualScreenCard(screen: $0, sideBySide: width >= 700) }
+                    ForEach(controller.screens) { VirtualScreenCard(screen: $0, sideBySide: width >= 840) }
                     shapes
                     CardRow(title: "Make one when no display is connected",
                             detail: "For a Mac used without a monitor: screen sharing then has a desktop of a proper size.", isLast: true) {
@@ -290,6 +290,7 @@ private struct VirtualScreenCard: View {
         }
         .toggleStyle(.button)
         .buttonStyle(.plain)
+        .fixedSize()
     }
 
     private func load() {

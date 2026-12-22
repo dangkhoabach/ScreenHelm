@@ -95,13 +95,7 @@ struct DisplaysPage: View {
         let shown = groups.contains(group) ? group : .general
         return VStack(alignment: .leading, spacing: 10) {
             CardTitle("More settings").padding(.top, 8)
-            Picker("More settings", selection: Binding(get: { shown }, set: { group = $0 })) {
-                ForEach(groups, id: \.self) { Text($0.title).tag($0) }
-            }
-            .pickerStyle(.segmented)
-            .controlSize(.large)
-            .tint(Theme.selection)
-            .labelsHidden()
+            SettingsGroupPicker(groups: groups, selection: Binding(get: { shown }, set: { group = $0 }))
             Group {
                 if width >= Self.wide, DisplaySections.fillsTwoColumns(shown, of: display, facts: facts) {
                     HStack(alignment: .top, spacing: 16) {
@@ -126,6 +120,29 @@ struct DisplaysPage: View {
             .fixedSize(horizontal: false, vertical: true)
             // The form's own margins, so its sections line up with the cards.
             .padding(.horizontal, -20)
+    }
+}
+
+/// The groups side by side, or in a menu where they don't fit: a segmented
+/// control doesn't shrink, and would push the sidebar out of a small window.
+struct SettingsGroupPicker: View {
+    let groups: [DisplaySettingsGroup]
+    @Binding var selection: DisplaySettingsGroup
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            // The tint fills the chosen segment, but colors a menu's text.
+            picker.pickerStyle(.segmented).tint(Theme.selection).fixedSize()
+            picker.pickerStyle(.menu).fixedSize()
+        }
+        .controlSize(.large)
+        .labelsHidden()
+    }
+
+    private var picker: some View {
+        Picker("More settings", selection: $selection) {
+            ForEach(groups, id: \.self) { Text($0.title).tag($0) }
+        }
     }
 }
 

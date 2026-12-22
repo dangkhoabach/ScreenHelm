@@ -1629,6 +1629,18 @@ struct DisplaysRenderTests {
         #expect(DisplaySettingsGroup.groups(for: .builtIn) == [.general, .brightness, .resolution, .color, .all])
     }
 
+    /// A monitor's six groups are wider than the smallest window's page, and
+    /// once pushed its sidebar out of the left edge.
+    @Test func theGroupsFitTheSmallestWindow() {
+        for language in ["en", "vi"] {
+            let host = NSHostingController(rootView: SettingsGroupPicker(groups: DisplaySettingsGroup.groups(for: .external), selection: .constant(.general))
+                .environment(\.locale, Locale(identifier: language)))
+            // 760 points less the sidebar and the page's margins.
+            #expect(host.sizeThatFits(in: CGSize(width: 516, height: 100)).width <= 516)
+            #expect(host.sizeThatFits(in: CGSize(width: 1000, height: 100)).width > 516)
+        }
+    }
+
     /// The Color group of a virtual screen once opened on nothing.
     @Test func aDisplayWithoutColorsToSetHasNoColorGroup() {
         for kind in [DisplayKind.virtual, .airPlay, .sidecar] {
