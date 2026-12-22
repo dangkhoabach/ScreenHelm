@@ -10,7 +10,6 @@ struct ArrangementSections: View {
     private let manager = DisplayManager.shared
     private let layout = LayoutGuard.shared
     private let connection = ConnectionController.shared
-    @State private var sidecar: [(name: String, connected: Bool)] = []
 
     private var settings: AppSettings { viewModel.settings }
 
@@ -163,23 +162,7 @@ struct ArrangementSections: View {
 
         EventActionsSection()
 
-        if !sidecar.isEmpty {
-            Section {
-                Label("Experimental: not yet tried with an iPad.", systemImage: "flask").font(.callout).foregroundStyle(.secondary)
-                ForEach(sidecar, id: \.name) { device in
-                    HStack {
-                        Label { Text(verbatim: device.name) } icon: { Image(systemName: "ipad.landscape") }
-                        Spacer()
-                        Button(device.connected ? "Disconnect" : "Connect") {
-                            DisplayPrivateAPIs.setSidecar(device.name, connected: !device.connected)
-                            DispatchQueue.main.asyncAfter(deadline: .now() + 2) { sidecar = DisplayPrivateAPIs.sidecarDevices() }
-                        }
-                    }
-                }
-            } header: {
-                Text("Sidecar")
-            }
-        }
+        if DisplayPrivateAPIs.canUseSidecar { SidecarSection() }
     }
 
     /// Two connected displays of the same maker and model.
@@ -296,6 +279,50 @@ private struct EventActionsSection: View {
         guard panel.runModal() == .OK, let url = panel.url,
               let index = viewModel.settings.displayEventActions.firstIndex(where: { $0.id == id }) else { return }
         viewModel.settings.displayEventActions[index].target = url.path
+    }
+}
+
+/// The iPads that can be a display of this Mac.
+struct SidecarSection: View {
+    var read: () -> [DisplayPrivateAPIs.SidecarDevice] = DisplayPrivateAPIs.sidecarDevices
+    var pause = Duration.seconds(3)
+    @State private var devices: [DisplayPrivateAPIs.SidecarDevice] = []
+    @State private var failure: String?
+
+    var body: some View {
+        Section {
+            Label("Experimental: not yet tried with an iPad.", systemImage: "flask").font(.callout).foregroundStyle(.secondary)
+                // An iPad comes and goes while the page is open.
+                .task {
+                    while !Task.isCancelled {
+                        let found = read()
+                        if found != devices { devices = found }
+                        try? await Task.sleep(for: pause)
+                    }
+                }
+            ForEach(devices) { device in
+                HStack {
+                    Label { Text(verbatim: device.name) } icon: { Image(systemName: "ipad.landscape") }
+                    Spacer()
+                    Button(device.isConnected ? "Disconnect" : "Connect") {
+                        failure = nil
+                        DisplayPrivateAPIs.setSidecar(device.id, connected: !device.isConnected) { message in
+                            failure = message
+                            devices = read()
+                        }
+                    }
+                }
+            }
+            if let failure {
+                Label { Text(verbatim: failure) } icon: { Image(systemName: "exclamationmark.triangle.fill") }.foregroundStyle(Theme.warning)
+            }
+        } header: {
+            Text("Sidecar")
+        } footer: {
+            if devices.isEmpty {
+                Text("No iPad found. It has to be nearby, unlocked and signed in to the same Apple Account, with Wi-Fi and Bluetooth on.")
+            }
+        }
     }
 }
 

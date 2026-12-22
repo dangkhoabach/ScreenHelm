@@ -165,7 +165,6 @@ ScreenHelm quits, when it next starts, and, should the app be killed, through a 
   needs Screen Recording, which macOS asks about again roughly every month.
 - A connected display keeps the Mac awake only while the Mac is plugged in or its battery is
   above 20%.
-- The Sidecar section for connecting an iPad does not appear in 2.0.0, nor in earlier versions.
 - Not there yet: the connection's color mode (RGB or YCbCr, bit depth), HDMI-CEC, TVs over the
   network, EDID overrides, brightness boost for other makers' HDR monitors, and software volume
   for speakers that have none. Switching the built-in display off, and rotating it, are behind a
@@ -211,7 +210,7 @@ Tests:
 
 ```zsh
 cd ScreenHelmCore && swift test   # 133 tests
-xcodebuild test -project ScreenHelm.xcodeproj -scheme ScreenHelmApp -destination 'platform=macOS'   # 90 tests
+xcodebuild test -project ScreenHelm.xcodeproj -scheme ScreenHelmApp -destination 'platform=macOS'   # 91 tests
 ```
 
 The tests that change real displays (they make virtual screens, move the brightness and put it

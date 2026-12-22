@@ -2599,6 +2599,16 @@
         }
       }
     },
+    "No iPad found. It has to be nearby, unlocked and signed in to the same Apple Account, with Wi-Fi and Bluetooth on.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không thấy iPad nào. iPad cần ở gần, đang mở khoá, đăng nhập cùng Tài khoản Apple và bật Wi-Fi, Bluetooth."
+          }
+        }
+      }
+    },
     "None": {
       "localizations": {
         "vi": {

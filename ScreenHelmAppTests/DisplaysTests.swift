@@ -1641,6 +1641,24 @@ struct DisplaysRenderTests {
         }
     }
 
+    /// The list was once read only after pressing a button inside the section
+    /// that waited for it, so the section never showed.
+    @Test func theIPadsAreReadWhenTheSectionOpensAndAgainAfter() async throws {
+        var reads = 0
+        let section = SidecarSection(read: {
+            reads += 1
+            return reads == 1 ? [] : [.init(id: "1", name: "iPad", isConnected: false)]
+        }, pause: .milliseconds(50))
+        let host = NSHostingView(rootView: Form { section }.formStyle(.grouped).fixedSize(horizontal: false, vertical: true).frame(width: 516))
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 516, height: 400), styleMask: .borderless, backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = host
+        defer { window.close() }
+        host.layoutSubtreeIfNeeded()
+        for _ in 0..<40 where reads < 3 { try await Task.sleep(for: .milliseconds(50)) }
+        #expect(reads >= 3)
+    }
+
     /// The Color group of a virtual screen once opened on nothing.
     @Test func aDisplayWithoutColorsToSetHasNoColorGroup() {
         for kind in [DisplayKind.virtual, .airPlay, .sidecar] {

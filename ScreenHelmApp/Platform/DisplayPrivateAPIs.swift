@@ -426,22 +426,51 @@ enum DisplayPrivateAPIs {
         return manager.perform(NSSelectorFromString("sharedManager"))?.takeUnretainedValue() as? NSObject
     }
 
-    /// The iPads this Mac can use as a display, by name, and whether each is one now.
-    static func sidecarDevices() -> [(name: String, connected: Bool)] {
-        guard let manager = sidecarManager, let devices = manager.value(forKey: "devices") as? [NSObject] else { return [] }
-        let connected = (manager.value(forKey: "connectedDevices") as? [NSObject]) ?? []
-        return devices.compactMap { device in
-            (device.value(forKey: "name") as? String).map { name in (name, connected.contains { $0 === device }) }
+    struct SidecarDevice: Identifiable, Equatable {
+        let id: String
+        let name: String
+        let isConnected: Bool
+    }
+
+    static var canUseSidecar: Bool {
+        guard sidecarManager != nil, let manager = NSClassFromString("SidecarDisplayManager") else { return false }
+        typealias Call = @convention(c) (AnyObject, Selector) -> Bool
+        let selector = NSSelectorFromString("isSupported")
+        guard let implementation = class_getClassMethod(manager, selector).map(method_getImplementation) else { return true }
+        return unsafeBitCast(implementation, to: Call.self)(manager, selector)
+    }
+
+    /// The iPads this Mac can use as a display now. macOS keeps the list and
+    /// tells nobody when it changes, so it has to be read again.
+    static func sidecarDevices() -> [SidecarDevice] {
+        let connected = sidecarList("connectedDevices")
+        return sidecarObjects().map { id, name, device in SidecarDevice(id: id, name: name, isConnected: connected.contains(device)) }
+    }
+
+    /// Calls back on the main thread, with what went wrong or nil.
+    static func setSidecar(_ id: String, connected: Bool, completion: @escaping @MainActor (String?) -> Void) {
+        guard let manager = sidecarManager, let device = sidecarObjects().first(where: { $0.id == id })?.device else { return }
+        typealias Call = @convention(c) (AnyObject, Selector, AnyObject, @escaping @convention(block) @Sendable (NSError?) -> Void) -> Void
+        let selector = connected ? "connectToDevice:completion:" : "disconnectFromDevice:completion:"
+        guard let (call, sel) = method(manager, selector, as: Call.self) else { return }
+        call(manager, sel, device) { error in
+            let message = error?.localizedDescription
+            Task { @MainActor in completion(message) }
         }
     }
 
-    static func setSidecar(_ name: String, connected: Bool) {
-        guard let manager = sidecarManager, let devices = manager.value(forKey: "devices") as? [NSObject],
-              let device = devices.first(where: { $0.value(forKey: "name") as? String == name }) else { return }
-        typealias Call = @convention(c) (AnyObject, Selector, AnyObject, @convention(block) (AnyObject?) -> Void) -> Void
-        let selector = connected ? "connectToDevice:completion:" : "disconnectFromDevice:completion:"
-        guard let (call, sel) = method(manager, selector, as: Call.self) else { return }
-        call(manager, sel, device) { _ in }
+    private static func sidecarObjects() -> [(id: String, name: String, device: NSObject)] {
+        sidecarList("devices").compactMap { device in
+            guard device.responds(to: NSSelectorFromString("identifier")), device.responds(to: NSSelectorFromString("name")),
+                  let id = device.value(forKey: "identifier"), let name = device.value(forKey: "name") as? String else { return nil }
+            return ("\(id)", name, device)
+        }
+    }
+
+    /// Empty on a macOS without that list: reading a key that isn't there would end the app.
+    private static func sidecarList(_ key: String) -> [NSObject] {
+        guard let manager = sidecarManager, manager.responds(to: NSSelectorFromString(key)) else { return [] }
+        return manager.value(forKey: key) as? [NSObject] ?? []
     }
 
     // MARK: - Virtual displays
