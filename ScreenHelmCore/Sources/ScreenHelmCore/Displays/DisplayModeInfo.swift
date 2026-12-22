@@ -128,6 +128,18 @@ public enum DisplayModes {
             .reversed()
     }
 
+    /// At most `limit` of the slider's sizes to show side by side: both ends,
+    /// the current one, and others spread evenly between them.
+    public static func tiles(of steps: [DisplayResolution], current: DisplayResolution, limit: Int = 5) -> [DisplayResolution] {
+        guard steps.count > limit, limit > 2 else { return steps }
+        var picks = (0..<limit).map { Int((Double($0 * (steps.count - 1)) / Double(limit - 1)).rounded()) }
+        if let index = steps.firstIndex(of: current), !picks.contains(index),
+           let nearest = (1..<(limit - 1)).min(by: { abs(picks[$0] - index) < abs(picks[$1] - index) }) {
+            picks[nearest] = index
+        }
+        return picks.map { steps[$0] }
+    }
+
     /// The one before or after the current size in `sliderResolutions`; nil at the ends.
     public static func neighbor(of current: DisplayModeInfo, in modes: [DisplayModeInfo], larger: Bool) -> DisplayModeInfo? {
         let steps = sliderResolutions(like: current, in: modes)

@@ -3,38 +3,50 @@ import SwiftUI
 
 /// What every page shows first, while it applies: safe mode, another
 /// display app running, another app's colour table over ScreenHelm's.
+/// A section of a form, or a card on the Displays page.
 struct DisplayNotices: View {
+    var asCard = false
     private let safety = DisplaySafety.shared
     @State private var otherApp = DisplayNotices.runningDisplayApp()
 
     var body: some View {
         Group {
             if safety.isSafeMode || otherApp != nil || GammaController.shared.conflict {
-                Section {
-                    if safety.isSafeMode {
-                        HStack {
-                            Label(safety.safeModeFollowsCrash
-                                  ? "ScreenHelm ended while applying display settings last time, so the saved ones were not applied now."
-                                  : "ScreenHelm was opened with Shift held, so saved display settings were not applied.",
-                                  systemImage: "shield.lefthalf.filled")
-                            Spacer()
-                            Button("Apply Them From Now On") { safety.leaveSafeMode() }
-                        }
-                    }
-                    if let otherApp {
-                        Label("\(otherApp) is running. Two apps changing the same display undo each other: use one at a time.",
-                              systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
-                    }
-                    if GammaController.shared.conflict {
-                        Label("Another app changed a display's colors after ScreenHelm did. ScreenHelm doesn't change them back over it.",
-                              systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
-                    }
+                if asCard {
+                    VStack(alignment: .leading, spacing: 10) { notices }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(14)
+                        .card()
+                } else {
+                    Section { notices }
                 }
             }
         }
         .onAppear { otherApp = Self.runningDisplayApp() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             otherApp = Self.runningDisplayApp()
+        }
+    }
+
+    @ViewBuilder
+    private var notices: some View {
+        if safety.isSafeMode {
+            HStack {
+                Label(safety.safeModeFollowsCrash
+                      ? "ScreenHelm ended while applying display settings last time, so the saved ones were not applied now."
+                      : "ScreenHelm was opened with Shift held, so saved display settings were not applied.",
+                      systemImage: "shield.lefthalf.filled")
+                Spacer()
+                Button("Apply Them From Now On") { safety.leaveSafeMode() }
+            }
+        }
+        if let otherApp {
+            Label("\(otherApp) is running. Two apps changing the same display undo each other: use one at a time.",
+                  systemImage: "exclamationmark.triangle.fill").foregroundStyle(Theme.warning)
+        }
+        if GammaController.shared.conflict {
+            Label("Another app changed a display's colors after ScreenHelm did. ScreenHelm doesn't change them back over it.",
+                  systemImage: "exclamationmark.triangle.fill").foregroundStyle(Theme.warning)
         }
     }
 
@@ -73,9 +85,73 @@ struct DisplayShortcutsSections: View {
 
 // MARK: - One display
 
+/// What can be asked of a display once rather than on every redraw, shared
+/// by the cards and the settings under them.
+@MainActor
+@Observable
+final class DisplayFacts {
+    var presets: (all: [DisplayPrivateAPIs.Preset], active: Int?) = ([], nil)
+    private(set) var profiles: [ConfigurationController.ColorProfile] = []
+    var customProfile: URL?
+    /// Nil on a display without HDR modes.
+    var hdr: Bool?
+    private(set) var canRotate = false
+
+    func load(_ display: DisplayInfo) {
+        presets = DisplayPrivateAPIs.presets(of: display.id)
+        customProfile = ConfigurationController.customProfile(of: display.id)
+        hdr = DisplayPrivateAPIs.hasHDRModes(display.id) ? DisplayPrivateAPIs.prefersHDR(display.id) : nil
+        canRotate = DisplayPrivateAPIs.canRotate(display.id)
+        if profiles.isEmpty { profiles = ConfigurationController.installedProfiles() }
+    }
+}
+
+/// The settings under the cards of the Displays page, a group at a time.
+enum DisplaySettingsGroup: Hashable, CaseIterable {
+    case general, brightness, resolution, color, monitor
+    /// What is about every display together.
+    case all
+
+    var title: LocalizedStringKey {
+        switch self {
+        case .general: "General"
+        case .brightness: "Brightness"
+        case .resolution: "Resolution"
+        case .color: "Color"
+        case .monitor: "Monitor"
+        case .all: "All Displays"
+        }
+    }
+
+    /// The groups a kind of display has: only a monitor answers over DDC, and
+    /// one made by software has no colors to set unless it brings presets.
+    static func groups(for kind: DisplayKind, hasPresets: Bool = false) -> [DisplaySettingsGroup] {
+        allCases.filter {
+            switch $0 {
+            case .monitor: kind == .external || kind == .tv
+            case .color: hasPresets || !kind.isSoftwareOnly
+            default: true
+            }
+        }
+    }
+}
+
+/// Which of a group's sections a form shows: in a wide window they stand in
+/// two forms side by side, since the system lets one grow to 704 points only.
+enum SettingsColumn {
+    case whole, leading, trailing
+
+    static let widest: CGFloat = 704
+
+    var hasLeading: Bool { self != .trailing }
+    var hasTrailing: Bool { self != .leading }
+}
+
 struct DisplaySections: View {
     let display: DisplayInfo
-    @Bindable private var viewModel = SettingsViewModel.shared
+    let group: DisplaySettingsGroup
+    let facts: DisplayFacts
+    var column = SettingsColumn.whole
     private let manager = DisplayManager.shared
     private let brightness = BrightnessController.shared
     private let modes = ModeController.shared
@@ -84,26 +160,45 @@ struct DisplaySections: View {
     @State private var modeSearch = ""
     @State private var showAllModes = false
     @State private var showSerial = false
-    @State private var presets: (all: [DisplayPrivateAPIs.Preset], active: Int?) = ([], nil)
-    @State private var profiles: [ConfigurationController.ColorProfile] = []
-    @State private var customProfile: URL?
-    @State private var hdr: Bool?
-    @State private var canRotate = false
 
     private var profile: DisplayProfile { manager.profile(for: display) }
 
     var body: some View {
-        overview
-        brightnessSection
-        if XDRController.shared.isAvailable(for: display) { XDRSection(display: display) }
-        resolutionSection
-        colorSection
-        if !display.kind.isSoftwareOnly { PictureSection(display: display) }
-        if !display.kind.isSoftwareOnly { ScalingSection(display: display) }
-        if display.kind == .external || display.kind == .tv { DDCSection(display: display) }
-        if manager.displays.count > 1 || display.kind == .builtIn { DisplayConnectionSection(display: display) }
-        panelSection
-        infoSection
+        switch group {
+        case .general:
+            if column.hasLeading {
+                overview
+                panelSection
+            }
+            if column.hasTrailing {
+                if manager.displays.count > 1 || display.kind == .builtIn { DisplayConnectionSection(display: display) }
+                infoSection
+            }
+        case .brightness:
+            if column.hasLeading { brightnessSection }
+            if column.hasTrailing, XDRController.shared.isAvailable(for: display) { XDRSection(display: display) }
+        case .resolution:
+            if column.hasLeading { resolutionSection }
+            if column.hasTrailing, !display.kind.isSoftwareOnly { ScalingSection(display: display) }
+        case .color:
+            if column.hasLeading { colorSection }
+            if column.hasTrailing, !display.kind.isSoftwareOnly { PictureSection(display: display) }
+        case .monitor:
+            DDCSection(display: display, column: column)
+        case .all:
+            ArrangementSections(column: column)
+        }
+    }
+
+    /// Whether the group has enough for a second column.
+    static func fillsTwoColumns(_ group: DisplaySettingsGroup, of display: DisplayInfo, facts: DisplayFacts) -> Bool {
+        switch group {
+        case .general, .all: true
+        case .brightness: XDRController.shared.isAvailable(for: display)
+        case .resolution: !display.kind.isSoftwareOnly
+        case .color: !display.kind.isSoftwareOnly && hasColorSection(display, facts: facts)
+        case .monitor: DDCController.shared.available.contains(display.id) && DisplayManager.shared.profile(for: display).ddc.enabled
+        }
     }
 
     // MARK: Menu bar panel
@@ -138,42 +233,18 @@ struct DisplaySections: View {
                     .onSubmit { rename() }
             }
             LabeledContent("Kind") { Text(display.kind.title) }
-            if let current = modes.current(of: display.id) {
-                LabeledContent("Now") {
-                    Text(verbatim: "\(current.resolution.label)\(current.isHiDPI ? " HiDPI" : ""), \(current.roundedRate) Hz")
-                }
-            }
-            LabeledContent("Brightness is changed through") { Text(brightness.method(for: display).title) }
             if manager.displays.count > 1 {
                 if display.isMain {
                     LabeledContent("Main display") { Image(systemName: "checkmark") }
                 } else if display.mirrorOf == nil {
                     Button("Make This the Main Display") { ConfigurationController.setMain(display) }
                 }
-                Picker("Mirror", selection: Binding(
-                    get: { display.mirrorOf },
-                    set: { target in ConfigurationController.setMirror(of: display, to: target.flatMap(manager.display)) }
-                )) {
-                    Text("Off").tag(CGDirectDisplayID?.none)
-                    ForEach(manager.displays.filter { $0.id != display.id && $0.mirrorOf == nil }) {
-                        Text(verbatim: manager.name(of: $0)).tag(CGDirectDisplayID?.some($0.id))
-                    }
-                }
             }
         } header: {
             Text("Overview")
         }
-        .onAppear { load() }
-        .onChange(of: display.id) { _, _ in load() }
-    }
-
-    private func load() {
-        name = profile.name ?? ""
-        presets = DisplayPrivateAPIs.presets(of: display.id)
-        customProfile = ConfigurationController.customProfile(of: display.id)
-        hdr = DisplayPrivateAPIs.hasHDRModes(display.id) ? DisplayPrivateAPIs.prefersHDR(display.id) : nil
-        canRotate = DisplayPrivateAPIs.canRotate(display.id)
-        if profiles.isEmpty { profiles = ConfigurationController.installedProfiles() }
+        .onAppear { name = profile.name ?? "" }
+        .onChange(of: display.id) { _, _ in name = profile.name ?? "" }
     }
 
     private func rename() {
@@ -185,7 +256,7 @@ struct DisplaySections: View {
 
     private var brightnessSection: some View {
         Section {
-            BrightnessSlider(display: display)
+            LabeledContent("Brightness is changed through") { Text(brightness.method(for: display).title) }
             Picker("Change it through", selection: Binding(
                 get: { profile.brightnessMethod },
                 set: { method in
@@ -227,28 +298,8 @@ struct DisplaySections: View {
         let all = modes.modes(of: display.id)
         let current = modes.current(of: display.id)
         return Section {
-            ResolutionSlider(display: display)
-            if let current {
-                let rates = DisplayModes.refreshRates(for: current.resolution, in: all)
-                if rates.count > 1 {
-                    Picker("Refresh rate", selection: Binding(get: { current.roundedRate }, set: { modes.setRefreshRate($0, on: display) })) {
-                        ForEach(rates, id: \.self) { rate in
-                            Text(verbatim: DisplayModes.rateLabel(rate, like: current, in: all)).tag(rate)
-                        }
-                    }
-                }
-                if let showsNotch = DisplayModes.showsNotch(current, in: all) {
-                    Toggle("Use the area beside the camera housing", isOn: Binding(get: { showsNotch }, set: { _ in modes.toggleNotch(on: display) }))
-                }
-                if DisplayModes.hiDPITwin(of: current, in: all) != nil {
-                    Toggle("HiDPI", isOn: Binding(get: { current.isHiDPI }, set: { _ in modes.toggleHiDPI(on: display) }))
-                }
-            }
-            if canRotate, display.kind != .builtIn || viewModel.settings.displaysAdvanced {
-                Picker("Rotation", selection: Binding(get: { display.rotation }, set: { ConfigurationController.setRotation($0, on: display) })) {
-                    ForEach([0, 90, 180, 270], id: \.self) { Text(verbatim: "\($0)°").tag($0) }
-                }
-            }
+            // The card above has every size when they are few.
+            if let current, DisplayModes.sliderResolutions(like: current, in: all).count > ResolutionCard.tiles { ResolutionSlider(display: display) }
             if let current {
                 ForEach(manager.displays.filter { $0.id != display.id && $0.mirrorOf == nil }) { other in
                     if let match = textSizeMatch(to: other, current: current, all: all), match != current.resolution {
@@ -315,7 +366,7 @@ struct DisplaySections: View {
             }
             Spacer()
             if current?.resolution == resolution {
-                Image(systemName: "checkmark").foregroundStyle(.tint)
+                Image(systemName: "checkmark").foregroundStyle(Theme.accentText)
             } else {
                 Button("Use") { modes.setResolution(resolution, on: display) }
             }
@@ -324,37 +375,29 @@ struct DisplaySections: View {
 
     // MARK: Colour
 
+    /// Whether anything stands in the Color section, so its title is never alone.
+    private static func hasColorSection(_ display: DisplayInfo, facts: DisplayFacts) -> Bool {
+        if !facts.presets.all.isEmpty { return true }
+        guard !display.kind.isSoftwareOnly else { return false }
+        return facts.customProfile != nil || DisplayPrivateAPIs.dithering(at: display.identity.location) != nil
+    }
+
     @ViewBuilder
     private var colorSection: some View {
-        if !presets.all.isEmpty || hdr != nil || !display.kind.isSoftwareOnly {
+        if Self.hasColorSection(display, facts: facts) {
             Section {
-                if !presets.all.isEmpty {
+                if !facts.presets.all.isEmpty {
                     Picker("Reference preset", selection: Binding(
-                        get: { presets.active ?? -1 },
+                        get: { facts.presets.active ?? -1 },
                         set: { index in
                             ConfigurationController.setPreset(index, on: display)
-                            presets.active = index
+                            facts.presets.active = index
                         }
                     )) {
-                        ForEach(presets.all) { Text(verbatim: $0.name).tag($0.id) }
+                        ForEach(facts.presets.all) { Text(verbatim: $0.name).tag($0.id) }
                     }
-                }
-                if let hdr {
-                    Toggle("HDR", isOn: Binding(get: { hdr }, set: { on in
-                        ConfigurationController.setHDR(on, on: display)
-                        self.hdr = on
-                    }))
                 }
                 if !display.kind.isSoftwareOnly {
-                    Picker("Color profile", selection: Binding(
-                        get: { customProfile },
-                        set: { url in
-                            if ConfigurationController.setProfile(url, on: display.id) { customProfile = url }
-                        }
-                    )) {
-                        Text("The display's own").tag(URL?.none)
-                        ForEach(profiles) { Text(verbatim: $0.name).tag(URL?.some($0.url)) }
-                    }
                     if let dithering = DisplayPrivateAPIs.dithering(at: display.identity.location) {
                         Toggle("Dithering", isOn: Binding(
                             get: { !profile.ditheringOff && dithering },
@@ -366,7 +409,7 @@ struct DisplaySections: View {
                         Text("The display mixes neighbouring colors over time to show shades it hasn't got. Off, gradients band a little more; some eyes find it calmer.")
                             .font(.caption).foregroundStyle(.secondary)
                     }
-                    if customProfile != nil {
+                    if facts.customProfile != nil {
                         Text("With a profile of your choice, ScreenHelm dims this display with an overlay: changing the color table as well can black the screen out on some Macs.")
                             .font(.caption).foregroundStyle(.secondary)
                     }
@@ -435,33 +478,6 @@ struct DisplaySections: View {
     }
 }
 
-/// The brightness slider with its figure: nits where they can be read, a
-/// percentage otherwise.
-struct BrightnessSlider: View {
-    let display: DisplayInfo
-    private let brightness = BrightnessController.shared
-
-    var body: some View {
-        let value = brightness.value(for: display)
-        let locked = brightness.locked.contains(display.id)
-        HStack(spacing: 10) {
-            Image(systemName: locked ? "lock" : "sun.min").foregroundStyle(.secondary)
-            Slider(value: Binding(get: { value }, set: { brightness.set($0, for: display) }), in: 0...brightness.maximum(for: display))
-                .labelsHidden()
-                .tint(value > 1 ? .orange : nil)
-                .disabled(locked)
-            Image(systemName: "sun.max").foregroundStyle(.secondary)
-            Text(verbatim: label(value)).monospacedDigit().frame(minWidth: 64, alignment: .trailing)
-        }
-        .help(locked ? Text("The reference preset in use holds the brightness in place.") : Text(verbatim: ""))
-    }
-
-    private func label(_ value: Double) -> String {
-        if let nits = brightness.nits(for: display) { return "\(Int(nits.rounded())) nits" }
-        return "\(Int((min(1, value) * 100).rounded()))%"
-    }
-}
-
 extension DisplayKind {
     var title: LocalizedStringKey {
         switch self {
@@ -493,6 +509,17 @@ extension DisplayPanelControl {
 }
 
 extension BrightnessMethod {
+    /// For the badge of the brightness card.
+    var shortTitle: LocalizedStringKey {
+        switch self {
+        case .automatic: "Automatic"
+        case .apple: "Backlight"
+        case .ddc: "DDC"
+        case .gamma: "Color table"
+        case .overlay: "Overlay"
+        }
+    }
+
     var title: LocalizedStringKey {
         switch self {
         case .automatic: "Automatic"

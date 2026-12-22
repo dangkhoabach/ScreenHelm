@@ -26,6 +26,7 @@ struct SettingsSections: View {
                 }
             }
             .pickerStyle(.segmented)
+            .tint(Theme.selection)
             Picker("Language", selection: Binding(
                 get: { AppLocale(rawValue: languageRaw) ?? .systemDefault },
                 set: { languageRaw = $0.rawValue }
@@ -34,6 +35,7 @@ struct SettingsSections: View {
                 Text(verbatim: "EN").tag(AppLocale.en)
             }
             .pickerStyle(.segmented)
+            .tint(Theme.selection)
         }
         .onAppear {
             automaticUpdateChecks = AppUpdater.automaticallyChecksForUpdates
@@ -46,7 +48,7 @@ struct SettingsSections: View {
             if loginItemNeedsApproval {
                 Label("Waiting for your approval in System Settings › General › Login Items. Until then ScreenHelm won't start at login.",
                       systemImage: "exclamationmark.triangle.fill")
-                    .font(.caption).foregroundStyle(.orange)
+                    .font(.caption).foregroundStyle(Theme.warning)
             }
             if let loginItemError {
                 Text(loginItemError).font(.caption).foregroundStyle(.red)
@@ -67,7 +69,7 @@ struct SettingsSections: View {
             )
             permissionRow(
                 "Screen Recording",
-                detail: "For picture in picture only. Nothing is recorded or saved.",
+                detail: "For picture in picture and the small picture of a virtual screen. Nothing is recorded or saved.",
                 granted: permissions.screenRecording,
                 request: permissions.requestScreenRecording
             )
@@ -105,7 +107,7 @@ struct SettingsSections: View {
                 .font(.caption).foregroundStyle(.secondary)
             if settings.displaysKeysEnabled && !permissions.accessibility {
                 HStack {
-                    Label("This needs the Accessibility permission.", systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+                    Label("This needs the Accessibility permission.", systemImage: "exclamationmark.triangle.fill").foregroundStyle(Theme.warning)
                     Spacer()
                     Button("Allow…") { permissions.requestAccessibility() }
                 }

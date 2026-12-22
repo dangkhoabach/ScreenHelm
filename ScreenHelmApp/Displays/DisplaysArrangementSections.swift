@@ -2,10 +2,10 @@ import ScreenHelmCore
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// The Arrangement tab: the displays to drag into place, what is kept when
-/// macOS rearranges them, brightness syncing, and what happens when
-/// displays come and go.
+/// What is about every display together: the arrangement kept when macOS
+/// changes it, brightness syncing, and what happens when displays come and go.
 struct ArrangementSections: View {
+    var column = SettingsColumn.whole
     @Bindable private var viewModel = SettingsViewModel.shared
     private let manager = DisplayManager.shared
     private let layout = LayoutGuard.shared
@@ -15,38 +15,47 @@ struct ArrangementSections: View {
     private var settings: AppSettings { viewModel.settings }
 
     var body: some View {
-        Section {
-            ArrangementView()
-            Text("Drag a display to where it stands on your desk. The one with the white strip is the main display.")
-                .font(.caption).foregroundStyle(.secondary)
-            let twins = identicalPair
-            if let twins {
+        if column.hasLeading {
+            protection
+            systemColors
+        }
+        if column.hasTrailing {
+            sync
+            comingAndGoing
+        }
+    }
+
+    @ViewBuilder
+    private var protection: some View {
+        if let twins = identicalPair {
+            Section {
                 Button("Swap \(manager.name(of: twins.0)) and \(manager.name(of: twins.1))") { layout.swap(twins.0, twins.1) }
+            } header: {
+                Text("Arrangement")
             }
-        } header: {
-            Text("Arrangement")
         }
 
         Section {
             Toggle("Put the arrangement back when macOS changes it", isOn: $viewModel.settings.displaysProtection.enabled)
             Text("After sleep, or when a display is plugged in, macOS sometimes moves displays around or picks another resolution. ScreenHelm keeps one arrangement for each set of displays and returns to it.")
                 .font(.caption).foregroundStyle(.secondary)
-            HStack {
-                if layout.savedForCurrentDisplays != nil {
-                    Label("An arrangement is kept for these displays.", systemImage: "checkmark.seal").foregroundStyle(.secondary)
-                } else {
-                    Label("Nothing is kept for these displays yet.", systemImage: "seal").foregroundStyle(.secondary)
+            ViewThatFits(in: .horizontal) {
+                HStack {
+                    keptState.lineLimit(1).fixedSize()
+                    Spacer()
+                    keptButtons
                 }
-                Spacer()
-                if layout.savedForCurrentDisplays != nil {
-                    Button("Forget") { layout.forgetCurrent() }
-                    Button("Put It Back Now") { layout.applySaved() }
+                VStack(alignment: .leading, spacing: 8) {
+                    keptState
+                    ViewThatFits(in: .horizontal) {
+                        HStack { keptButtons }
+                        VStack(alignment: .leading) { keptButtons }
+                    }
                 }
-                Button("Keep the Current One") { layout.saveCurrent() }
             }
             if layout.gaveUp {
                 Label("macOS undid the arrangement three times in a row, so ScreenHelm stopped putting it back. Keep the current one to start again.",
-                      systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+                      systemImage: "exclamationmark.triangle.fill").foregroundStyle(Theme.warning)
             }
             Group {
                 Toggle("Position and main display", isOn: $viewModel.settings.displaysProtection.position)
@@ -62,7 +71,27 @@ struct ArrangementSections: View {
         } footer: {
             Text("A change you make in System Settings counts as macOS's and is undone too: after one, choose Keep the Current One.")
         }
+    }
 
+    @ViewBuilder
+    private var keptState: some View {
+        if layout.savedForCurrentDisplays != nil {
+            Label("An arrangement is kept for these displays.", systemImage: "checkmark.seal").foregroundStyle(.secondary)
+        } else {
+            Label("Nothing is kept for these displays yet.", systemImage: "seal").foregroundStyle(.secondary)
+        }
+    }
+
+    @ViewBuilder
+    private var keptButtons: some View {
+        if layout.savedForCurrentDisplays != nil {
+            Button("Forget") { layout.forgetCurrent() }
+            Button("Put It Back Now") { layout.applySaved() }
+        }
+        Button("Keep the Current One") { layout.saveCurrent() }
+    }
+
+    private var sync: some View {
         Section {
             Picker("Other displays follow", selection: $viewModel.settings.displaysSyncSource) {
                 Text("Off").tag(BrightnessSyncSource.off)
@@ -86,7 +115,9 @@ struct ArrangementSections: View {
         } header: {
             Text("Brightness Sync")
         }
+    }
 
+    private var systemColors: some View {
         Section {
             Toggle("Turn Night Shift and True Tone off while a display shows HDR", isOn: $viewModel.settings.displaysPauseColorsInHDR)
             Text("Both tint the screen, which changes how HDR pictures look. The ones that were on come back when no display shows HDR, and when ScreenHelm quits.")
@@ -94,7 +125,10 @@ struct ArrangementSections: View {
         } header: {
             Text("System Colors")
         }
+    }
 
+    @ViewBuilder
+    private var comingAndGoing: some View {
         Section {
             if !connection.disconnected.isEmpty {
                 ForEach(connection.disconnected) { entry in
@@ -124,7 +158,7 @@ struct ArrangementSections: View {
         } header: {
             Text("Connection")
         } footer: {
-            Text("A display is switched off from its own page. Everything ScreenHelm switched off comes back when ScreenHelm quits.")
+            Text("A display is switched off under General, with that display chosen. Everything ScreenHelm switched off comes back when ScreenHelm quits.")
         }
 
         EventActionsSection()
@@ -265,7 +299,7 @@ private struct EventActionsSection: View {
     }
 }
 
-/// On a display's own tab: switching it off.
+/// For one display: switching it off.
 struct DisplayConnectionSection: View {
     let display: DisplayInfo
     private let connection = ConnectionController.shared
@@ -278,7 +312,7 @@ struct DisplayConnectionSection: View {
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Switch this display off")
-                        Text("macOS stops using it, as if its cable were pulled. Switch it back on from the Arrangement page; it also returns after sleep and when ScreenHelm quits.")
+                        Text("macOS stops using it, as if its cable were pulled. Switch it back on from the Displays page; it also returns after sleep and when ScreenHelm quits.")
                             .font(.caption).foregroundStyle(.secondary)
                     }
                     Spacer()

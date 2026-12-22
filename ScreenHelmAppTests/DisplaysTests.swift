@@ -1521,19 +1521,17 @@ struct DisplaysRenderTests {
         let folder = URL(fileURLWithPath: try #require(ProcessInfo.processInfo.environment["SCREENHELM_RENDER_DIR"]))
         DisplayManager.shared.refresh()
         let navigation = AppNavigationState.shared
-        let before = navigation.sidebarSelection
-        defer { navigation.sidebarSelection = before }
-        var pages: [(String, SidebarSection, CGFloat)] = SidebarSection.pages.map { page in
+        let before = (navigation.sidebarSelection, navigation.displayKey)
+        defer { (navigation.sidebarSelection, navigation.displayKey) = before }
+        let pages: [(String, SidebarSection, CGFloat)] = SidebarSection.allCases.map { page in
             let height: CGFloat = switch page {
-            case .arrangement: 1700
+            case .displays: 2400
             case .shortcuts: 2700
-            case .automation: 1500
+            case .automation, .settings, .virtualScreens: 1500
             default: 800
             }
             return ("\(page)", page, height)
         }
-        pages += DisplayManager.shared.displays.enumerated().map { ("display\($0.offset + 1)", .display($0.element.key), 3300) }
-        pages.append(("settings", .settings, 1500))
         // A group, so the Automation page shows its rule and text size matching.
         let viewModel = SettingsViewModel.shared
         let groupsBefore = viewModel.settings.displayGroups
@@ -1564,8 +1562,85 @@ struct DisplaysRenderTests {
                                   bounds: CGRect(x: 0, y: 0, width: 2560, height: 1440), rotation: 0, mirrorOf: nil, hasAppleBrightness: false)
         try render(Form { DDCSection(display: monitor, assumeFound: true) }.formStyle(.grouped).environment(\.locale, Locale(identifier: "vi")),
                    size: NSSize(width: 550, height: 1500), appearance: .aqua, to: folder.appendingPathComponent("ddc-vi.png"))
-        // A monitor's block in the panel, with the menu a single built-in display doesn't get.
-        try render(DisplayPanelBlock(display: monitor).padding(14).environment(\.locale, Locale(identifier: "vi")).background(.background),
-                   size: NSSize(width: MenuBarPanelView.width, height: 120), appearance: .aqua, to: folder.appendingPathComponent("panel-monitor-vi.png"))
+        // A desk with more on it than this Mac has: a laptop, a monitor above it, a TV, a virtual screen and a copy.
+        func made(_ id: CGDirectDisplayID, _ kind: DisplayKind, _ name: String, _ bounds: CGRect, main: Bool = false, copyOf: CGDirectDisplayID? = nil) -> DisplayInfo {
+            DisplayInfo(id: id, key: "test\(id)", identity: DisplayIdentity(vendor: 1, product: id, serial: 1), kind: kind, systemName: name,
+                        isMain: main, bounds: bounds, rotation: 0, mirrorOf: copyOf, hasAppleBrightness: false)
+        }
+        let laptop = made(4243, .builtIn, "Built-in Display", CGRect(x: 0, y: 0, width: 1800, height: 1169), main: true)
+        let beside = made(4244, .external, "Studio Monitor", CGRect(x: 1800, y: -271, width: 2560, height: 1440))
+        let desks: [(String, [DisplayInfo])] = [
+            ("two", [laptop, beside]),
+            ("many", [laptop, made(4245, .external, "Top Monitor", CGRect(x: -380, y: -1440, width: 2560, height: 1440)),
+                      made(4246, .tv, "Living Room", CGRect(x: 2180, y: -1300, width: 1920, height: 1080)),
+                      made(4247, .virtual, "Virtual Screen 1", CGRect(x: -1920, y: 0, width: 1920, height: 1080)),
+                      made(4248, .airPlay, "Projector", .zero, copyOf: 4243)]),
+        ]
+        for (name, displays) in desks {
+            for (appearance, look) in [(NSAppearance.Name.aqua, "light"), (.darkAqua, "dark")] {
+                try render(DeskView(connected: displays, selection: .constant("test4243")).padding(22).background(Theme.page)
+                    .environment(\.locale, Locale(identifier: "vi")), size: NSSize(width: 1060, height: 374), appearance: appearance,
+                           to: folder.appendingPathComponent("desk-\(name)-\(look).png"))
+            }
+        }
+        for (appearance, look) in [(NSAppearance.Name.aqua, "light"), (.darkAqua, "dark")] {
+            try render(HStack(spacing: 12) {
+                Button {} label: { Label("New screen", systemImage: "plus") }
+                Button {} label: { Label("New screen", systemImage: "plus") }.disabled(true)
+            }
+            .buttonStyle(MainButtonStyle()).frame(maxWidth: .infinity, maxHeight: .infinity).background(Theme.page),
+                       size: NSSize(width: 320, height: 64), appearance: appearance, to: folder.appendingPathComponent("main-button-\(look).png"))
+        }
+        // The panel's cards two to a row, and an odd one.
+        try render(VStack(spacing: 12) { DisplayPanelGrid(displays: [laptop, beside, monitor]) }.padding(14).background(Theme.sidebar)
+            .environment(\.locale, Locale(identifier: "vi")), size: NSSize(width: MenuBarPanelView.width, height: 520), appearance: .darkAqua,
+                   to: folder.appendingPathComponent("panel-monitors-vi.png"))
+    }
+}
+
+@MainActor
+@Suite(.serialized) struct DisplaysPageTests {
+    private func made(_ id: CGDirectDisplayID, _ name: String, copyOf: CGDirectDisplayID? = nil) -> DisplayInfo {
+        DisplayInfo(id: id, key: "made\(id)", identity: DisplayIdentity(vendor: 1, product: id, serial: 1), kind: .external, systemName: name,
+                    isMain: false, bounds: .zero, rotation: 0, mirrorOf: copyOf, hasAppleBrightness: false)
+    }
+
+    /// A display that shows a copy has no screen of its own to be named on.
+    @Test func aCopyIsNamedOnTheDisplayItShows() {
+        let displays = [made(3, "Projector", copyOf: 1), made(1, "Desk"), made(2, "Side")]
+        #expect(DisplayIdentifier.names(on: 1, among: displays, name: \.systemName) == ["Desk", "Projector"])
+        #expect(DisplayIdentifier.names(on: 2, among: displays, name: \.systemName) == ["Side"])
+        #expect(DisplayIdentifier.names(on: 9, among: displays, name: \.systemName).isEmpty)
+    }
+
+    /// The names once ended the app from inside a layout pass.
+    @Test func theNamesShowAndGo() async throws {
+        let identifier = DisplayIdentifier.shared
+        identifier.show()
+        #expect(identifier.isShowing == !NSScreen.screens.isEmpty)
+        try await Task.sleep(for: .milliseconds(600))
+        identifier.close()
+        #expect(!identifier.isShowing)
+    }
+
+    @Test func onlyAMonitorHasTheMonitorSettings() {
+        #expect(DisplaySettingsGroup.groups(for: .external) == DisplaySettingsGroup.allCases)
+        #expect(DisplaySettingsGroup.groups(for: .tv).contains(.monitor))
+        #expect(DisplaySettingsGroup.groups(for: .builtIn) == [.general, .brightness, .resolution, .color, .all])
+    }
+
+    /// The Color group of a virtual screen once opened on nothing.
+    @Test func aDisplayWithoutColorsToSetHasNoColorGroup() {
+        for kind in [DisplayKind.virtual, .airPlay, .sidecar] {
+            #expect(DisplaySettingsGroup.groups(for: kind) == [.general, .brightness, .resolution, .all])
+            #expect(DisplaySettingsGroup.groups(for: kind, hasPresets: true).contains(.color))
+        }
+    }
+
+    @Test func colorsStandInTwoColumnsOnlyWhenBothHaveSomething() {
+        let monitor = made(4, "Desk"), facts = DisplayFacts()
+        #expect(!DisplaySections.fillsTwoColumns(.color, of: monitor, facts: facts))
+        facts.presets = ([.init(id: 0, name: "Photography", isFixedBrightness: false)], 0)
+        #expect(DisplaySections.fillsTwoColumns(.color, of: monitor, facts: facts))
     }
 }

@@ -29,7 +29,8 @@ struct WindowAccessor: NSViewRepresentable {
             guard let window = view.window else { return }
             window.delegate = delegate
             window.titlebarAppearsTransparent = true
-            window.titleVisibility = .hidden
+            // The title bar is the page's: its title and its buttons on its color.
+            window.backgroundColor = Theme.pageColor
             window.styleMask.insert(.fullSizeContentView)
             // Opened at login the app hides before this window exists; left
             // in, it would come back with the menu bar panel too.

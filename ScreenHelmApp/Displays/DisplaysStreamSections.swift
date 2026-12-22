@@ -15,23 +15,11 @@ struct StreamsSections: View {
                 .font(.caption).foregroundStyle(.secondary)
             if !permissions.screenRecording {
                 HStack {
-                    Label("This needs the Screen Recording permission.", systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+                    Label("This needs the Screen Recording permission.", systemImage: "exclamationmark.triangle.fill").foregroundStyle(Theme.warning)
                     Spacer()
                     Button("Allow…") { permissions.requestScreenRecording() }
                 }
             }
-            Menu("New Picture") {
-                ForEach(manager.displays) { display in
-                    Button("Show \(manager.name(of: display))") {
-                        controller.add(source: .display(display.key), name: manager.name(of: display))
-                    }
-                }
-                Divider()
-                ForEach(Self.appsWithWindows(), id: \.bundleID) { app in
-                    Button("Show a Window of \(app.name)") { controller.add(source: .window(bundleID: app.bundleID, title: ""), name: app.name) }
-                }
-            }
-            .fixedSize()
         } header: {
             Text("Picture in Picture")
         } footer: {
@@ -40,6 +28,28 @@ struct StreamsSections: View {
 
         ForEach(controller.configs) { config in
             StreamSection(config: config)
+        }
+    }
+}
+
+/// A new picture, of a display or of an app's window.
+struct NewPictureMenu: View {
+    private let controller = StreamController.shared
+    private let manager = DisplayManager.shared
+
+    var body: some View {
+        Menu {
+            ForEach(manager.displays) { display in
+                Button("Show \(manager.name(of: display))") {
+                    controller.add(source: .display(display.key), name: manager.name(of: display))
+                }
+            }
+            Divider()
+            ForEach(Self.appsWithWindows(), id: \.bundleID) { app in
+                Button("Show a Window of \(app.name)") { controller.add(source: .window(bundleID: app.bundleID, title: ""), name: app.name) }
+            }
+        } label: {
+            Label("New Picture", systemImage: "plus")
         }
     }
 
@@ -65,7 +75,7 @@ private struct StreamSection: View {
         Section {
             Toggle("Showing", isOn: Binding(get: { isRunning }, set: { _ in controller.toggle(config.id) }))
             if let failure = controller.failure[config.id] {
-                Label(failure, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+                Label(failure, systemImage: "exclamationmark.triangle.fill").foregroundStyle(Theme.warning)
             }
             LabeledContent("Name") {
                 TextField("Name", text: $name).labelsHidden().multilineTextAlignment(.trailing).onSubmit { change { $0.name = name } }

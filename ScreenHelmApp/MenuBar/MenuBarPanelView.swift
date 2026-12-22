@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The menu bar panel: a header, one block per display with the controls
+/// The menu bar panel: a header, one card per display with the controls
 /// reached every day, and a footer with the app-level actions. As tall as
 /// what it shows, up to `maximumHeight`, past which the displays scroll.
 struct MenuBarPanelView: View {
@@ -34,22 +34,23 @@ private struct MenuBarPanelContent: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack {
-                Text(verbatim: "ScreenHelm").font(.headline)
+                Text(verbatim: "ScreenHelm").font(.system(size: 16, weight: .bold)).foregroundStyle(Theme.text)
                 Spacer()
+                Text("\(DisplayManager.shared.displays.count) displays").font(.system(size: 12, weight: .medium)).foregroundStyle(Theme.faintText)
             }
-            .padding(.horizontal, 14)
-            .padding(.top, 10)
-            .padding(.bottom, 6)
-            Divider()
+            .padding(.horizontal, 18)
+            .padding(.top, 15)
+            .padding(.bottom, 12)
             ScrollView {
                 DisplaysPanelContent()
             }
-            .frame(maxHeight: max(120, min(MenuBarPanelView.maximumHeight, PanelRoom.shared.height)) - 90)
+            .frame(maxHeight: max(120, min(MenuBarPanelView.maximumHeight, PanelRoom.shared.height)) - 95)
             .fixedSize(horizontal: false, vertical: true)
-            Divider()
+            Rectangle().fill(Theme.line).frame(height: 1)
             footer
         }
         .fixedSize(horizontal: false, vertical: true)
+        .background(Theme.sidebar)
     }
 
     private var footer: some View {
@@ -75,7 +76,7 @@ private struct MenuBarPanelContent: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .foregroundStyle(.secondary)
+        .foregroundStyle(Theme.softText)
         .help(title)
         .accessibilityLabel(title)
     }

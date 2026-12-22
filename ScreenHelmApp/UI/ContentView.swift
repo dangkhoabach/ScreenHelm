@@ -1,98 +1,59 @@
 import ScreenHelmCore
 import SwiftUI
 
-/// Sidebar + content, styled like the sibling apps: unselected row icons
-/// dimmed, and focus handed back to the sidebar after every switch so its
-/// selection keeps the accent colour instead of the inactive grey.
+/// Sidebar and page. Focus goes back to the sidebar after every switch, so
+/// the arrow keys go on through the pages.
 struct ContentView: View {
-    @Bindable private var navigationState = AppNavigationState.shared
-    private let manager = DisplayManager.shared
+    @Bindable private var navigation = AppNavigationState.shared
+    @AppStorage("languagePreference") private var languageRaw = AppLocale.systemDefault.rawValue
     @FocusState private var sidebarFocused: Bool
-
-    /// The page shown: the one picked, or the main display's until then and
-    /// when the display picked is gone.
-    private var selection: SidebarSection {
-        if let picked = navigationState.sidebarSelection {
-            if case .display(let key) = picked, manager.display(key: key) == nil { return mainDisplayPage }
-            return picked
-        }
-        return mainDisplayPage
-    }
-
-    private var mainDisplayPage: SidebarSection {
-        (manager.displays.first(where: \.isMain) ?? manager.displays.first).map { .display($0.key) } ?? .arrangement
-    }
 
     var body: some View {
         NavigationSplitView {
-            List(selection: Binding(
-                get: { selection },
-                set: { if let newValue = $0 { navigationState.sidebarSelection = newValue } }
-            )) {
-                Section {
-                    ForEach(manager.displays) { display in
-                        row(Text(verbatim: manager.name(of: display)), systemImage: display.symbolName, for: .display(display.key))
-                    }
-                } header: {
-                    Text("Displays")
-                }
-                Section {
-                    ForEach(SidebarSection.tools, id: \.self) { page in
-                        row(Text(page.title), systemImage: page.systemImage, for: page)
-                    }
-                } header: {
-                    Text("Tools")
-                }
-                Section {
-                    ForEach(SidebarSection.control, id: \.self) { page in
-                        row(Text(page.title), systemImage: page.systemImage, for: page)
-                    }
-                } header: {
-                    Text("Control")
-                }
-            }
-            .safeAreaInset(edge: .bottom, spacing: 0) {
-                SidebarSettingsRow(isSelected: selection == .settings) {
-                    navigationState.sidebarSelection = .settings
-                }
-            }
-            .navigationSplitViewColumnWidth(min: 200, ideal: 220)
-            .focused($sidebarFocused)
+            Sidebar(selection: $navigation.sidebarSelection)
+                .focused($sidebarFocused)
+                .background(Theme.sidebar)
+                .navigationSplitViewColumnWidth(min: 200, ideal: 216)
         } detail: {
-            Form {
-                DisplayNotices()
-                page
-            }
-            .formStyle(.grouped)
-            // A new page starts at its top, not where the last one was scrolled to.
-            .id(selection)
+            page
+                // The title bar is transparent: without this, what scrolls
+                // under it shows through the title.
+                .safeAreaInset(edge: .top, spacing: 0) {
+                    Color.clear.frame(height: 0).background(Theme.page, ignoresSafeAreaEdges: .top)
+                }
+                .navigationTitle(windowTitle)
+                // A new page starts at its top, not where the last one was scrolled to.
+                .id(navigation.sidebarSelection)
         }
+        .toggleStyle(.accentSwitch)
         .frame(minWidth: 760, minHeight: 480)
         .onAppear { sidebarFocused = true }
-        .onChange(of: navigationState.sidebarSelection) { _, _ in sidebarFocused = true }
+        .onChange(of: navigation.sidebarSelection) { _, _ in sidebarFocused = true }
     }
 
-    private func row(_ title: Text, systemImage: String, for section: SidebarSection) -> some View {
-        Label {
-            title.lineLimit(1)
-        } icon: {
-            Image(systemName: systemImage)
-                .foregroundStyle(section == selection ? Color.primary : Color.secondary)
-        }
-        .tag(section)
+    /// The title bar is outside the view's `\.locale`, as the menus are.
+    private var windowTitle: String {
+        _ = languageRaw
+        return navigation.sidebarSelection.windowTitle
     }
 
     @ViewBuilder
     private var page: some View {
-        switch selection {
-        case .display(let key):
-            if let display = manager.display(key: key) { DisplaySections(display: display) }
-        case .arrangement: ArrangementSections()
-        case .virtualScreens: VirtualScreensSections()
-        case .pictureInPicture: StreamsSections()
-        case .shortcuts: DisplayShortcutsSections()
-        case .automation: AutomationSections()
-        case .settings: SettingsSections()
+        switch navigation.sidebarSelection {
+        case .displays: DisplaysPage()
+        case .virtualScreens: VirtualScreensPage()
+        case .pictureInPicture: form { StreamsSections() }.toolbar { MainToolbarItem { NewPictureMenu() } }
+        case .shortcuts: form { DisplayShortcutsSections() }
+        case .automation: form { AutomationSections() }
+        case .settings: form { SettingsSections() }
         }
+    }
+
+    private func form(@ViewBuilder _ sections: () -> some View) -> some View {
+        Form {
+            DisplayNotices()
+            sections()
+        }
+        .formPage()
     }
 }

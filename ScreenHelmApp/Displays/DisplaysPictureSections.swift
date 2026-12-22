@@ -13,8 +13,8 @@ struct XDRSection: View {
 
     var body: some View {
         Section {
-            Toggle("Let the brightness slider go past 100%", isOn: Binding(get: { profile.xdrBoost }, set: { xdr.setEnabled($0, for: display) }))
-            Text("This display can show HDR highlights much brighter than its usual white. With this on, the slider's second half uses that range for everything, which helps in sunlight. HDR video loses its highlights meanwhile, and the battery drains faster.")
+            Toggle("Let the brightness dial go past 100%", isOn: Binding(get: { profile.xdrBoost }, set: { xdr.setEnabled($0, for: display) }))
+            Text("This display can show HDR highlights much brighter than its usual white. With this on, the dial's second half uses that range for everything, which helps in sunlight. HDR video loses its highlights meanwhile, and the battery drains faster.")
                 .font(.caption).foregroundStyle(.secondary)
             if profile.xdrBoost {
                 Stepper(value: Binding(get: { profile.xdrMaxNits }, set: { nits in manager.updateProfile(of: display) { $0.xdrMaxNits = nits } }),
@@ -30,7 +30,7 @@ struct XDRSection: View {
                 }
                 Toggle("Turn Night Shift off meanwhile", isOn: $viewModel.settings.displaysXDRPauseNightShift)
                 if let reason = xdr.stopReason {
-                    Label(reason.message, systemImage: "bolt.slash").foregroundStyle(.orange)
+                    Label(reason.message, systemImage: "bolt.slash").foregroundStyle(Theme.warning)
                 }
             }
         } header: {

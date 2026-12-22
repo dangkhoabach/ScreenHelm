@@ -7,6 +7,7 @@ struct DDCSection: View {
     let display: DisplayInfo
     /// Shows every control without a monitor connected, to look at the layout.
     var assumeFound = false
+    var column = SettingsColumn.whole
     private let manager = DisplayManager.shared
     private let ddc = DDCController.shared
     @Bindable private var viewModel = SettingsViewModel.shared
@@ -21,6 +22,14 @@ struct DDCSection: View {
     private var found: Bool { assumeFound || ddc.available.contains(display.id) }
 
     var body: some View {
+        if column.hasLeading {
+            connection
+            if found && profile.ddc.enabled { pictureAndSound }
+        }
+        if column.hasTrailing, found && profile.ddc.enabled { controls }
+    }
+
+    private var connection: some View {
         Section {
             Label("Experimental: written from how other open-source tools talk to monitors, and not yet tried on a real one.",
                   systemImage: "flask")
@@ -42,131 +51,134 @@ struct DDCSection: View {
         } header: {
             Text("Monitor Controls (DDC)")
         }
+    }
 
-        if found && profile.ddc.enabled {
-            Section {
-                slider("Contrast", .contrast, symbol: "circle.lefthalf.filled")
-                slider("Volume", .volume, symbol: "speaker.wave.2")
-                Toggle("Mute", isOn: Binding(
-                    get: { ddc.value(.mute, on: display) == DDCPacket.muteOn },
-                    set: { ddc.set($0 ? DDCPacket.muteOn : DDCPacket.muteOff, for: .mute, on: display) }
-                ))
-                slider("Red", .redGain, symbol: "r.circle")
-                slider("Green", .greenGain, symbol: "g.circle")
-                slider("Blue", .blueGain, symbol: "b.circle")
-            } header: {
-                Text("Picture and Sound")
-            } footer: {
-                Text("A slider that does nothing means the monitor doesn't have that setting. Values are remembered here, since monitors are slow and unreliable at reporting them.")
-            }
+    private var pictureAndSound: some View {
+        Section {
+            slider("Contrast", .contrast, symbol: "circle.lefthalf.filled")
+            slider("Volume", .volume, symbol: "speaker.wave.2")
+            Toggle("Mute", isOn: Binding(
+                get: { ddc.value(.mute, on: display) == DDCPacket.muteOn },
+                set: { ddc.set($0 ? DDCPacket.muteOn : DDCPacket.muteOff, for: .mute, on: display) }
+            ))
+            slider("Red", .redGain, symbol: "r.circle")
+            slider("Green", .greenGain, symbol: "g.circle")
+            slider("Blue", .blueGain, symbol: "b.circle")
+        } header: {
+            Text("Picture and Sound")
+        } footer: {
+            Text("A slider that does nothing means the monitor doesn't have that setting. Values are remembered here, since monitors are slow and unreliable at reporting them.")
+        }
+    }
 
-            Section {
-                ForEach(DDCInput.common) { input in
-                    HStack {
-                        Text(verbatim: profile.inputNames[input.value] ?? input.standardName)
-                        Spacer()
-                        Button("Rename…") {
-                            inputName = profile.inputNames[input.value] ?? ""
-                            renaming = input
-                        }
-                        .buttonStyle(.borderless)
-                        Button("Switch") { ddc.setInput(input, on: display) }
-                    }
-                }
-                Toggle("This monitor needs LG's own input command", isOn: Binding(
-                    get: { profile.ddc.lgInputCode },
-                    set: { on in ddc.updateSettings(of: display) { $0.lgInputCode = on } }
-                ))
-            } header: {
-                Text("Input")
-            } footer: {
-                Text("Switching to an input with nothing connected leaves the monitor without a picture until you switch back with its own buttons.")
-            }
-            .alert("Rename Input", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
-                TextField("Name", text: $inputName)
-                Button("Save") {
-                    if let input = renaming {
-                        let name = inputName.trimmingCharacters(in: .whitespaces)
-                        manager.updateProfile(of: display) { $0.inputNames[input.value] = name.isEmpty ? nil : name }
-                    }
-                    renaming = nil
-                }
-                Button("Cancel", role: .cancel) { renaming = nil }
-            }
-
-            Section {
+    @ViewBuilder
+    private var controls: some View {
+        Section {
+            ForEach(DDCInput.common) { input in
                 HStack {
-                    Button("Standby") { ddc.set(DDCPacket.powerStandby, for: .power, on: display) }
-                    Button("Wake") { ddc.set(DDCPacket.powerOn, for: .power, on: display) }
+                    Text(verbatim: profile.inputNames[input.value] ?? input.standardName)
                     Spacer()
-                    Button("Turn Off…", role: .destructive) { confirmPowerOff = true }
-                }
-            } header: {
-                Text("Power")
-            }
-            .confirmationDialog("Turn this monitor off?", isPresented: $confirmPowerOff) {
-                Button("Turn Off", role: .destructive) { ddc.set(DDCPacket.powerOff, for: .power, on: display) }
-            } message: {
-                Text("Many monitors stop listening once they are off and have to be turned on with their own button.")
-            }
-
-            if viewModel.settings.displaysAdvanced {
-                Section {
-                    ForEach(profile.customControls) { control in
-                        LabeledContent {
-                            HStack {
-                                Slider(value: Binding(
-                                    get: { Double(control.value) },
-                                    set: { value in write(control, UInt16(value.rounded())) }
-                                ), in: 0...Double(max(1, control.maximum))).labelsHidden()
-                                Text(verbatim: "\(control.value)").monospacedDigit().frame(minWidth: 40, alignment: .trailing)
-                                Button {
-                                    manager.updateProfile(of: display) { $0.customControls.removeAll { $0.id == control.id } }
-                                } label: {
-                                    Image(systemName: "minus.circle.fill").foregroundStyle(.secondary)
-                                }
-                                .buttonStyle(.borderless)
-                            }
-                        } label: {
-                            Text(verbatim: "\(control.name) (0x\(String(control.code, radix: 16, uppercase: true)))")
-                        }
+                    Button("Rename…") {
+                        inputName = profile.inputNames[input.value] ?? ""
+                        renaming = input
                     }
-                    HStack {
-                        TextField("Name", text: $newName, prompt: Text("Name")).labelsHidden()
-                        TextField("Code", text: $newCode, prompt: Text(verbatim: "0x72")).labelsHidden().frame(width: 64)
-                        TextField("Most", text: $newMaximum, prompt: Text(verbatim: "100")).labelsHidden().frame(width: 64)
-                        Button("Add") { addControl() }
-                            .disabled(CustomDDCControl.code(from: newCode) == nil || newName.trimmingCharacters(in: .whitespaces).isEmpty)
-                    }
-                } header: {
-                    Text("Your Own Controls")
-                } footer: {
-                    Text("For settings ScreenHelm doesn't list, by their VCP code from the monitor's documentation. A wrong code can change something you can't easily change back; nothing is written to a code until you move its slider.")
+                    .buttonStyle(.borderless)
+                    Button("Switch") { ddc.setInput(input, on: display) }
                 }
             }
+            Toggle("This monitor needs LG's own input command", isOn: Binding(
+                get: { profile.ddc.lgInputCode },
+                set: { on in ddc.updateSettings(of: display) { $0.lgInputCode = on } }
+            ))
+        } header: {
+            Text("Input")
+        } footer: {
+            Text("Switching to an input with nothing connected leaves the monitor without a picture until you switch back with its own buttons.")
+        }
+        .alert("Rename Input", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
+            TextField("Name", text: $inputName)
+            Button("Save") {
+                if let input = renaming {
+                    let name = inputName.trimmingCharacters(in: .whitespaces)
+                    manager.updateProfile(of: display) { $0.inputNames[input.value] = name.isEmpty ? nil : name }
+                }
+                renaming = nil
+            }
+            Button("Cancel", role: .cancel) { renaming = nil }
+        }
 
+        Section {
+            HStack {
+                Button("Standby") { ddc.set(DDCPacket.powerStandby, for: .power, on: display) }
+                Button("Wake") { ddc.set(DDCPacket.powerOn, for: .power, on: display) }
+                Spacer()
+                Button("Turn Off…", role: .destructive) { confirmPowerOff = true }
+            }
+        } header: {
+            Text("Power")
+        }
+        .confirmationDialog("Turn this monitor off?", isPresented: $confirmPowerOff) {
+            Button("Turn Off", role: .destructive) { ddc.set(DDCPacket.powerOff, for: .power, on: display) }
+        } message: {
+            Text("Many monitors stop listening once they are off and have to be turned on with their own button.")
+        }
+
+        if viewModel.settings.displaysAdvanced {
             Section {
-                Stepper(value: timing(\.writeDelay), in: 5...100, step: 5) {
-                    LabeledContent("Wait before each command", value: "\(profile.ddc.writeDelay) ms")
+                ForEach(profile.customControls) { control in
+                    LabeledContent {
+                        HStack {
+                            Slider(value: Binding(
+                                get: { Double(control.value) },
+                                set: { value in write(control, UInt16(value.rounded())) }
+                            ), in: 0...Double(max(1, control.maximum))).labelsHidden()
+                            Text(verbatim: "\(control.value)").monospacedDigit().frame(minWidth: 40, alignment: .trailing)
+                            Button {
+                                manager.updateProfile(of: display) { $0.customControls.removeAll { $0.id == control.id } }
+                            } label: {
+                                Image(systemName: "minus.circle.fill").foregroundStyle(.secondary)
+                            }
+                            .buttonStyle(.borderless)
+                        }
+                    } label: {
+                        Text(verbatim: "\(control.name) (0x\(String(control.code, radix: 16, uppercase: true)))")
+                    }
                 }
-                Stepper(value: timing(\.writeCount), in: 1...4) {
-                    LabeledContent("Send each command", value: "\(profile.ddc.writeCount)×")
+                HStack {
+                    TextField("Name", text: $newName, prompt: Text("Name")).labelsHidden()
+                    TextField("Code", text: $newCode, prompt: Text(verbatim: "0x72")).labelsHidden().frame(width: 64)
+                    TextField("Most", text: $newMaximum, prompt: Text(verbatim: "100")).labelsHidden().frame(width: 64)
+                    Button("Add") { addControl() }
+                        .disabled(CustomDDCControl.code(from: newCode) == nil || newName.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
-                Stepper(value: timing(\.readDelay), in: 10...200, step: 10) {
-                    LabeledContent("Wait for an answer", value: "\(profile.ddc.readDelay) ms")
-                }
-                Stepper(value: timing(\.readRetries), in: 0...8) {
-                    LabeledContent("Ask again up to", value: "\(profile.ddc.readRetries)×")
-                }
-                Toggle("Accept answers whose checksum is wrong", isOn: Binding(
-                    get: { profile.ddc.ignoreReadChecksum },
-                    set: { on in ddc.updateSettings(of: display) { $0.ignoreReadChecksum = on } }
-                ))
             } header: {
-                Text("Timing")
+                Text("Your Own Controls")
             } footer: {
-                Text("Most monitors work with these as they are. Some need 50 ms before each command.")
+                Text("For settings ScreenHelm doesn't list, by their VCP code from the monitor's documentation. A wrong code can change something you can't easily change back; nothing is written to a code until you move its slider.")
             }
+        }
+
+        Section {
+            Stepper(value: timing(\.writeDelay), in: 5...100, step: 5) {
+                LabeledContent("Wait before each command", value: "\(profile.ddc.writeDelay) ms")
+            }
+            Stepper(value: timing(\.writeCount), in: 1...4) {
+                LabeledContent("Send each command", value: "\(profile.ddc.writeCount)×")
+            }
+            Stepper(value: timing(\.readDelay), in: 10...200, step: 10) {
+                LabeledContent("Wait for an answer", value: "\(profile.ddc.readDelay) ms")
+            }
+            Stepper(value: timing(\.readRetries), in: 0...8) {
+                LabeledContent("Ask again up to", value: "\(profile.ddc.readRetries)×")
+            }
+            Toggle("Accept answers whose checksum is wrong", isOn: Binding(
+                get: { profile.ddc.ignoreReadChecksum },
+                set: { on in ddc.updateSettings(of: display) { $0.ignoreReadChecksum = on } }
+            ))
+        } header: {
+            Text("Timing")
+        } footer: {
+            Text("Most monitors work with these as they are. Some need 50 ms before each command.")
         }
     }
 

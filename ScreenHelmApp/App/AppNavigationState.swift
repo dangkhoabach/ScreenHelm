@@ -7,8 +7,10 @@ import Observation
 final class AppNavigationState {
     static let shared = AppNavigationState()
 
-    /// Nil until the window first opens, which then picks the main display.
-    var sidebarSelection: SidebarSection?
+    var sidebarSelection = SidebarSection.displays
+    /// The display chosen on the Displays page, by its identity key. Nil
+    /// until one is, which shows the main display.
+    var displayKey: String?
 
     private init() {}
 }

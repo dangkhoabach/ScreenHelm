@@ -68,12 +68,50 @@
         }
       }
     },
+    "%@, a copy": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, bản sao"
+          }
+        }
+      }
+    },
     "%@, week %lld": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
             "value": "%@, tuần %lld"
+          }
+        }
+      }
+    },
+    "%lld displays": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld display"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld displays"
+                }
+              }
+            }
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld màn hình"
           }
         }
       }
@@ -166,12 +204,12 @@
         }
       }
     },
-    "A display is switched off from its own page. Everything ScreenHelm switched off comes back when ScreenHelm quits.": {
+    "A display is switched off under General, with that display chosen. Everything ScreenHelm switched off comes back when ScreenHelm quits.": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tắt một màn hình ở trang của chính nó. Mọi màn hình ScreenHelm đã tắt sẽ bật lại khi ScreenHelm thoát."
+            "value": "Muốn tắt một màn hình thì chọn nó rồi mở mục Chung. Mọi màn hình ScreenHelm đã tắt sẽ bật lại khi thoát ScreenHelm."
           }
         }
       }
@@ -222,6 +260,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bản sao trực tiếp của một màn hình hay một cửa sổ: trong một cửa sổ nhỏ nổi trên mọi thứ, hoặc phủ kín một màn hình khác. Có thể xoay, lật, cắt hay lọc màu nếu muốn. Hình ảnh không bao giờ được lưu lại."
+          }
+        }
+      }
+    },
+    "A live picture needs the Screen Recording permission.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hình trực tiếp cần quyền Ghi màn hình."
           }
         }
       }
@@ -362,6 +410,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tất cả"
+          }
+        }
+      }
+    },
+    "All Displays": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mọi màn hình"
           }
         }
       }
@@ -546,6 +604,16 @@
         }
       }
     },
+    "Arrangement kept": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã giữ cách sắp xếp"
+          }
+        }
+      }
+    },
     "Ask again up to": {
       "localizations": {
         "vi": {
@@ -582,6 +650,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tự động hoá"
+          }
+        }
+      }
+    },
+    "Backlight": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đèn nền"
           }
         }
       }
@@ -672,6 +750,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Độ sáng được chỉnh qua"
+          }
+        }
+      }
+    },
+    "Brightness of %@": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Độ sáng của %@"
           }
         }
       }
@@ -796,6 +884,16 @@
         }
       }
     },
+    "Close its window": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đóng cửa sổ của nó"
+          }
+        }
+      }
+    },
     "Code": {
       "localizations": {
         "vi": {
@@ -842,6 +940,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Số mức màu"
+          }
+        }
+      }
+    },
+    "Color table": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bảng màu"
           }
         }
       }
@@ -982,6 +1090,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cắt từ trên"
+          }
+        }
+      }
+    },
+    "DDC": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DDC"
           }
         }
       }
@@ -1196,12 +1314,12 @@
         }
       }
     },
-    "Drag a display to where it stands on your desk. The one with the white strip is the main display.": {
+    "Drag a screen to where it stands on your desk": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kéo màn hình tới đúng vị trí của nó trên bàn. Màn hình có dải trắng là màn hình chính."
+            "value": "Kéo màn hình tới đúng chỗ của nó trên bàn"
           }
         }
       }
@@ -1436,12 +1554,12 @@
         }
       }
     },
-    "For picture in picture only. Nothing is recorded or saved.": {
+    "For picture in picture and the small picture of a virtual screen. Nothing is recorded or saved.": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chỉ dùng cho hình trong hình. Không ghi lại hay lưu gì cả."
+            "value": "Cho hình trong hình và hình nhỏ của màn hình ảo. Không ghi hay lưu lại gì."
           }
         }
       }
@@ -1482,6 +1600,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Khung hình mỗi giây"
+          }
+        }
+      }
+    },
+    "Full HD": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Full HD"
           }
         }
       }
@@ -1663,6 +1791,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sắc độ"
+          }
+        }
+      }
+    },
+    "Identify": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nhận diện"
           }
         }
       }
@@ -1935,6 +2073,16 @@
         }
       }
     },
+    "Keep this arrangement": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giữ cách sắp xếp này"
+          }
+        }
+      }
+    },
     "Keep this display setting?": {
       "localizations": {
         "vi": {
@@ -1985,6 +2133,16 @@
         }
       }
     },
+    "Larger text": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chữ to hơn"
+          }
+        }
+      }
+    },
     "Launch at Login": {
       "localizations": {
         "vi": {
@@ -1995,12 +2153,12 @@
         }
       }
     },
-    "Let the brightness slider go past 100%": {
+    "Let the brightness dial go past 100%": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cho thanh độ sáng vượt quá 100%"
+            "value": "Cho núm độ sáng vượt quá 100%"
           }
         }
       }
@@ -2191,12 +2349,32 @@
         }
       }
     },
+    "Mirror to it": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phản chiếu sang đó"
+          }
+        }
+      }
+    },
     "Mirroring": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
             "value": "Phản chiếu"
+          }
+        }
+      }
+    },
+    "Monitor": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Màn hình rời"
           }
         }
       }
@@ -2221,6 +2399,16 @@
         }
       }
     },
+    "More Settings…": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cài đặt khác…"
+          }
+        }
+      }
+    },
     "More Space": {
       "localizations": {
         "vi": {
@@ -2241,12 +2429,22 @@
         }
       }
     },
-    "More settings for this display": {
+    "More settings": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Thêm cài đặt cho màn hình này"
+            "value": "Cài đặt khác"
+          }
+        }
+      }
+    },
+    "More space": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rộng chỗ hơn"
           }
         }
       }
@@ -2361,6 +2559,16 @@
         }
       }
     },
+    "New screen": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Màn hình mới"
+          }
+        }
+      }
+    },
     "Next Reference Preset": {
       "localizations": {
         "vi": {
@@ -2421,6 +2629,16 @@
         }
       }
     },
+    "Not connected": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa kết nối"
+          }
+        }
+      }
+    },
     "Notch Area": {
       "localizations": {
         "vi": {
@@ -2477,16 +2695,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Chưa cài gì."
-          }
-        }
-      }
-    },
-    "Now": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hiện tại"
           }
         }
       }
@@ -2567,6 +2775,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Các màn hình khác đi theo"
+          }
+        }
+      }
+    },
+    "Overlay": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lớp phủ"
           }
         }
       }
@@ -2661,6 +2879,16 @@
         }
       }
     },
+    "Portrait": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dọc"
+          }
+        }
+      }
+    },
     "Position and main display": {
       "localizations": {
         "vi": {
@@ -2747,6 +2975,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Đưa bố cục về như cũ khi macOS tự đổi"
+          }
+        }
+      }
+    },
+    "QHD": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "QHD"
           }
         }
       }
@@ -3211,6 +3449,16 @@
         }
       }
     },
+    "Sharp text at every size": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chữ sắc nét ở mọi cỡ"
+          }
+        }
+      }
+    },
     "Sharpen": {
       "localizations": {
         "vi": {
@@ -3341,6 +3589,16 @@
         }
       }
     },
+    "Show a copy of %@ on this screen": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hiện bản sao của %@ trên màn hình này"
+          }
+        }
+      }
+    },
     "Show brightness and volume changes on screen": {
       "localizations": {
         "vi": {
@@ -3351,12 +3609,42 @@
         }
       }
     },
+    "Show each display's name on it for a moment": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hiện tên của từng màn hình ngay trên màn hình đó trong giây lát"
+          }
+        }
+      }
+    },
     "Show in Finder": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
             "value": "Hiện trong Finder"
+          }
+        }
+      }
+    },
+    "Show in a Floating Window": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hiện trong cửa sổ nổi"
+          }
+        }
+      }
+    },
+    "Show in a window": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hiện trong cửa sổ"
           }
         }
       }
@@ -3387,16 +3675,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hiện con trỏ"
-          }
-        }
-      }
-    },
-    "Show this display in a floating window": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hiện màn hình này trong cửa sổ nổi"
           }
         }
       }
@@ -3474,12 +3752,42 @@
         }
       }
     },
+    "Start from a shape": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bắt đầu từ một hình dáng"
+          }
+        }
+      }
+    },
+    "Stop mirroring": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thôi phản chiếu"
+          }
+        }
+      }
+    },
     "Stretch": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
             "value": "Kéo giãn"
+          }
+        }
+      }
+    },
+    "Super ultrawide": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siêu rộng 32:9"
           }
         }
       }
@@ -3566,6 +3874,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bật"
+          }
+        }
+      }
+    },
+    "Switch On %@": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bật %@"
           }
         }
       }
@@ -3820,6 +4138,16 @@
         }
       }
     },
+    "The display with the white strip is the main one.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Màn hình có dải trắng là màn hình chính."
+          }
+        }
+      }
+    },
     "The display with the window in front": {
       "localizations": {
         "vi": {
@@ -4030,12 +4358,12 @@
         }
       }
     },
-    "This display can show HDR highlights much brighter than its usual white. With this on, the slider's second half uses that range for everything, which helps in sunlight. HDR video loses its highlights meanwhile, and the battery drains faster.": {
+    "This display can show HDR highlights much brighter than its usual white. With this on, the dial's second half uses that range for everything, which helps in sunlight. HDR video loses its highlights meanwhile, and the battery drains faster.": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Màn hình này hiển thị được vùng sáng HDR sáng hơn nhiều so với màu trắng thông thường. Khi bật, nửa sau của thanh trượt dùng dải sáng đó cho mọi thứ, hữu ích khi làm việc dưới nắng. Trong lúc đó video HDR mất vùng sáng nổi bật, và pin hao nhanh hơn."
+            "value": "Màn hình này hiển thị được vùng sáng HDR sáng hơn nhiều so với màu trắng thông thường. Khi bật, nửa sau của núm dùng dải sáng đó cho mọi thứ, hữu ích khi làm việc dưới nắng. Trong lúc đó video HDR mất vùng sáng nổi bật, và pin hao nhanh hơn."
           }
         }
       }
@@ -4116,16 +4444,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Token"
-          }
-        }
-      }
-    },
-    "Tools": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Công cụ"
           }
         }
       }
@@ -4320,6 +4638,16 @@
         }
       }
     },
+    "Ultrawide": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siêu rộng 21:9"
+          }
+        }
+      }
+    },
     "Undo Everything on Displays": {
       "localizations": {
         "vi": {
@@ -4376,6 +4704,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dùng cả vùng hai bên camera"
+          }
+        }
+      }
+    },
+    "Use the notch area": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dùng vùng hai bên camera"
           }
         }
       }
@@ -4580,6 +4918,16 @@
         }
       }
     },
+    "XDR brightness": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Độ sáng XDR"
+          }
+        }
+      }
+    },
     "XDR switch": {
       "localizations": {
         "vi": {
@@ -4590,12 +4938,32 @@
         }
       }
     },
+    "XDR, up to %@ nits": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "XDR, tối đa %@ nit"
+          }
+        }
+      }
+    },
     "Your Own Controls": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
             "value": "Điều khiển của riêng bạn"
+          }
+        }
+      }
+    },
+    "Your desk": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bàn làm việc của bạn"
           }
         }
       }
@@ -4650,12 +5018,12 @@
         }
       }
     },
-    "macOS stops using it, as if its cable were pulled. Switch it back on from the Arrangement page; it also returns after sleep and when ScreenHelm quits.": {
+    "macOS stops using it, as if its cable were pulled. Switch it back on from the Displays page; it also returns after sleep and when ScreenHelm quits.": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "macOS ngừng dùng màn hình này, như thể đã rút cáp. Bật lại ở trang Bố cục; nó cũng tự bật lại sau khi máy ngủ và khi ScreenHelm thoát."
+            "value": "macOS ngừng dùng màn hình này, như thể đã rút cáp. Bật lại ở trang Màn hình; nó cũng tự bật lại sau khi máy ngủ và khi ScreenHelm thoát."
           }
         }
       }

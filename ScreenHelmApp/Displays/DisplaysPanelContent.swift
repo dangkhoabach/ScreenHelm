@@ -13,62 +13,96 @@ struct DisplaysPanelContent: View {
 
     var body: some View {
         // The panel scrolls the whole of this; a scroll view here as well would take the scrolling from it.
-        VStack(alignment: .leading, spacing: 12) {
-            ForEach(manager.displays) { display in
-                DisplayPanelBlock(display: display)
-                Divider()
-            }
-            HStack(spacing: 14) {
+        VStack(spacing: 12) {
+            DisplayPanelGrid(displays: manager.displays)
+            HStack(spacing: 8) {
                 if let nightShift {
-                    Toggle("Night Shift", isOn: Binding(get: { nightShift }, set: { on in
-                        SystemToggles.setNightShift(on)
-                        self.nightShift = on
-                    }))
+                    tile("Night Shift", systemImage: "moon", isOn: nightShift) {
+                        SystemToggles.setNightShift(!nightShift)
+                        self.nightShift = !nightShift
+                    }
                 }
                 if let trueTone {
-                    Toggle("True Tone", isOn: Binding(get: { trueTone }, set: { on in
-                        SystemToggles.setTrueTone(on)
-                        self.trueTone = on
-                    }))
+                    tile("True Tone", systemImage: "sun.max", isOn: trueTone) {
+                        SystemToggles.setTrueTone(!trueTone)
+                        self.trueTone = !trueTone
+                    }
                 }
-                Toggle("Dark Mode", isOn: Binding(get: { darkMode }, set: { on in
-                    SystemToggles.setDarkMode(on)
-                    darkMode = on
-                }))
-                Spacer()
+                tile("Dark Mode", systemImage: "circle.lefthalf.filled", isOn: darkMode) {
+                    SystemToggles.setDarkMode(!darkMode)
+                    darkMode.toggle()
+                }
+                let boostable = Self.boostable(manager.displays)
+                if !boostable.isEmpty {
+                    let isOn = boostable.allSatisfy { manager.profile(for: $0).xdrBoost }
+                    tile("XDR", systemImage: "bolt", isOn: isOn) {
+                        for display in boostable { XDRController.shared.setEnabled(!isOn, for: display) }
+                    }
+                    .help(Text("Let the brightness dial go past 100%"))
+                }
             }
-            .toggleStyle(.checkbox)
-            .font(.caption)
+            .fixedSize(horizontal: false, vertical: true)
             if nightShift == true, let nightShiftStrength {
                 HStack(spacing: 10) {
-                    Image(systemName: "moon").foregroundStyle(.secondary)
+                    Image(systemName: "moon").foregroundStyle(Theme.faintText)
                     Slider(value: Binding(get: { nightShiftStrength }, set: { value in
                         SystemToggles.setNightShiftStrength(value)
                         self.nightShiftStrength = value
-                    }), in: 0...1)
-                    Image(systemName: "moon.fill").foregroundStyle(.secondary)
+                    }), in: 0...1) { Text("How warm Night Shift makes the screen") }
+                    .labelsHidden()
+                    Image(systemName: "moon.fill").foregroundStyle(Theme.faintText)
                 }
                 .font(.caption)
                 .controlSize(.small)
                 .help(Text("How warm Night Shift makes the screen"))
             }
             if manager.displays.count > 1 {
-                Picker("Other displays follow", selection: $viewModel.settings.displaysSyncSource) {
-                    Text("Off").tag(BrightnessSyncSource.off)
-                    Text("The built-in display").tag(BrightnessSyncSource.builtIn)
-                    Text("The light in the room").tag(BrightnessSyncSource.ambientLight)
+                CardRow(title: "Other displays follow", isLast: true) {
+                    Picker("Other displays follow", selection: $viewModel.settings.displaysSyncSource) {
+                        Text("Off").tag(BrightnessSyncSource.off)
+                        Text("The built-in display").tag(BrightnessSyncSource.builtIn)
+                        Text("The light in the room").tag(BrightnessSyncSource.ambientLight)
+                    }
+                    .labelsHidden()
+                    .controlSize(.small)
+                    .frame(maxWidth: 160, alignment: .trailing)
                 }
-                .font(.caption)
-                .controlSize(.small)
-                .fixedSize()
+                .padding(.horizontal, 14)
+                .card(cornerRadius: 14)
             }
             if !ConnectionController.shared.disconnected.isEmpty {
-                Button("Switch Every Display Back On") { ConnectionController.shared.reconnectAll() }.controlSize(.small)
+                Button("Switch Every Display Back On") { ConnectionController.shared.reconnectAll() }.glassButton()
             }
         }
-        .padding(14)
+        .padding(.horizontal, 14)
+        .padding(.bottom, 12)
         .onAppear(perform: readToggles)
         .onReceive(NotificationCenter.default.publisher(for: SystemToggles.changed)) { _ in readToggles() }
+    }
+
+    /// The displays XDR boost is offered for in the panel.
+    private static func boostable(_ displays: [DisplayInfo]) -> [DisplayInfo] {
+        displays.filter { DisplayPanelBlock.quickSwitches(for: $0, controls: DisplayManager.shared.profile(for: $0).panelControls).contains(.xdr) }
+    }
+
+    /// A switch about the whole Mac: filled while it is on.
+    private func tile(_ title: LocalizedStringKey, systemImage: String, isOn: Bool, toggle: @escaping () -> Void) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
+        return Button(action: toggle) {
+            VStack(spacing: 6) {
+                Image(systemName: systemImage).font(.system(size: 15, weight: .medium)).frame(height: 18)
+                Text(title).font(.system(size: 11, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.75)
+            }
+            .foregroundStyle(isOn ? Theme.onAccent : Theme.softText)
+            .padding(.horizontal, 4)
+            .frame(maxWidth: .infinity)
+            .frame(height: 56)
+            .background(isOn ? Theme.accent : Theme.card, in: shape)
+            .overlay(shape.strokeBorder(isOn ? Color.clear : Theme.line))
+            .contentShape(shape)
+        }
+        .buttonStyle(.plain)
+        .accessibilityRepresentation { Toggle(title, isOn: Binding(get: { isOn }, set: { _ in toggle() })) }
     }
 
     private func readToggles() {
@@ -79,8 +113,31 @@ struct DisplaysPanelContent: View {
     }
 }
 
+/// The displays' cards: a single one across the panel, more two to a row.
+struct DisplayPanelGrid: View {
+    let displays: [DisplayInfo]
+
+    var body: some View {
+        if displays.count == 1 {
+            DisplayPanelBlock(display: displays[0], isAlone: true)
+        } else {
+            ForEach(Array(stride(from: 0, to: displays.count, by: 2)), id: \.self) { index in
+                // Both as tall as the taller.
+                HStack(spacing: 12) {
+                    DisplayPanelBlock(display: displays[index])
+                    if index + 1 < displays.count { DisplayPanelBlock(display: displays[index + 1]) }
+                }
+                .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+}
+
+/// One display's card: its dial, its name and the controls chosen for it.
 struct DisplayPanelBlock: View {
     let display: DisplayInfo
+    /// The only one: across the panel, the dial beside the controls.
+    var isAlone = false
     private let manager = DisplayManager.shared
     private let modes = ModeController.shared
     private let ddc = DDCController.shared
@@ -115,62 +172,56 @@ struct DisplayPanelBlock: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 7) {
-            HStack(spacing: 6) {
-                Image(systemName: display.symbolName).foregroundStyle(.secondary)
-                Text(verbatim: manager.name(of: display)).font(.callout.weight(.medium)).lineLimit(1)
-                if display.isMain && manager.displays.count > 1 {
-                    Text("Main").font(.caption2).padding(.horizontal, 5).padding(.vertical, 1).background(.quaternary, in: Capsule())
-                }
-                Spacer()
-                Button {
-                    DisplayShortcuts.perform(.pictureInPicture, on: display)
-                } label: {
-                    Image(systemName: "pip").font(.caption)
-                }
-                .buttonStyle(.plain)
-                .foregroundStyle(showsPicture ? Color.accentColor : Color.secondary)
-                .help(Text("Show this display in a floating window"))
-                if hasMoreMenu { moreMenu }
-                Button {
-                    WindowPresenter.show(.display(display.key))
-                } label: {
-                    Image(systemName: "chevron.right").font(.caption)
-                }
-                .buttonStyle(.plain)
-                .foregroundStyle(.secondary)
-                .help(Text("More settings for this display"))
-            }
+        let arrangement = isAlone ? AnyLayout(HStackLayout(spacing: 14)) : AnyLayout(VStackLayout(spacing: 8))
+        arrangement {
             if controls.contains(.brightness) {
-                BrightnessSlider(display: display).font(.caption).controlSize(.small)
+                BrightnessDial(display: display, size: .panel)
+            } else {
+                Image(systemName: display.symbolName).font(.system(size: 34)).foregroundStyle(Theme.faintText)
+                    .frame(width: isAlone ? 128 : nil, height: 72)
             }
-            if controls.contains(.volume), ddc.isAvailable(display), ddc.supports(.volume, on: display) {
-                HStack(spacing: 10) {
-                    Image(systemName: "speaker").foregroundStyle(.secondary)
-                    Slider(value: Binding(get: { ddc.fraction(.volume, on: display) ?? 0.5 },
-                                          set: { ddc.setFraction($0, for: .volume, on: display) }), in: 0...1)
-                    Image(systemName: "speaker.wave.3").foregroundStyle(.secondary)
+            VStack(spacing: 8) {
+                VStack(spacing: 2) {
+                    Text(verbatim: manager.name(of: display)).font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.text)
+                        .lineLimit(1).truncationMode(.middle)
+                    if display.isMain && manager.displays.count > 1 {
+                        Text("Main").font(.system(size: 11)).foregroundStyle(Theme.faintText)
+                    }
                 }
-                .font(.caption).controlSize(.small)
-            }
-            HStack(spacing: 8) {
-                if controls.contains(.resolution) { resolutionMenu }
-                if controls.contains(.refreshRate) { rateMenu }
-                if controls.contains(.input), ddc.isAvailable(display) { inputMenu }
-                if controls.contains(.preset) { presetMenu }
-                Spacer()
-            }
-            .controlSize(.small)
-            let switches = Self.quickSwitches(for: display, controls: controls)
-            if !switches.isEmpty {
-                HStack(spacing: 14) {
-                    ForEach(switches, id: \.self) { quickSwitch($0) }
-                    Spacer()
+                FlowLayout {
+                    if controls.contains(.resolution) { resolutionMenu }
+                    if controls.contains(.refreshRate) { rateMenu }
+                    if controls.contains(.input), ddc.isAvailable(display) { inputMenu }
+                    if controls.contains(.preset) { presetMenu }
                 }
-                .toggleStyle(.checkbox)
-                .font(.caption)
+                .controlSize(.small)
+                // XDR has its own tile under the displays.
+                let switches = Self.quickSwitches(for: display, controls: controls).filter { $0 != .xdr }
+                if !switches.isEmpty {
+                    FlowLayout(spacing: 10) { ForEach(switches, id: \.self) { quickSwitch($0) } }
+                        .toggleStyle(.checkbox)
+                        .font(.system(size: 11))
+                        .foregroundStyle(Theme.softText)
+                }
+                if controls.contains(.volume), ddc.isAvailable(display), ddc.supports(.volume, on: display) {
+                    HStack(spacing: 6) {
+                        Image(systemName: "speaker").foregroundStyle(Theme.faintText)
+                        Slider(value: Binding(get: { ddc.fraction(.volume, on: display) ?? 0.5 },
+                                              set: { ddc.setFraction($0, for: .volume, on: display) }), in: 0...1) { Text("Volume") }
+                            .labelsHidden()
+                        Image(systemName: "speaker.wave.3").foregroundStyle(Theme.faintText)
+                    }
+                    .font(.caption).controlSize(.small)
+                }
             }
+            .frame(maxWidth: .infinity)
         }
+        .padding(.horizontal, 10)
+        .padding(.top, 14)
+        .padding(.bottom, 13)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .card()
+        .overlay(alignment: .topTrailing) { moreMenu.padding(8) }
         .onAppear { canRotate = DisplayPrivateAPIs.canRotate(display.id) }
         .onChange(of: display.id) { _, id in canRotate = DisplayPrivateAPIs.canRotate(id) }
     }
@@ -189,7 +240,7 @@ struct DisplayPanelBlock: View {
         case .xdr:
             Toggle("XDR", isOn: Binding(get: { manager.profile(for: display).xdrBoost },
                                         set: { XDRController.shared.setEnabled($0, for: display) }))
-                .help(Text("Let the brightness slider go past 100%"))
+                .help(Text("Let the brightness dial go past 100%"))
         default:
             EmptyView()
         }
@@ -197,38 +248,42 @@ struct DisplayPanelBlock: View {
 
     private var moreMenu: some View {
         Menu {
-            if showsRotation {
-                Picker("Rotation", selection: Binding(get: { display.rotation }, set: { ConfigurationController.setRotation($0, on: display) })) {
-                    ForEach([0, 90, 180, 270], id: \.self) { Text(verbatim: "\($0)°").tag($0) }
-                }
-            }
-            if manager.displays.count > 1 {
-                if !display.isMain && display.mirrorOf == nil {
-                    Button("Make This the Main Display") { ConfigurationController.setMain(display) }
-                }
-                Picker("Mirror", selection: Binding(
-                    get: { display.mirrorOf },
-                    set: { target in ConfigurationController.setMirror(of: display, to: target.flatMap(manager.display)) }
-                )) {
-                    Text("Off").tag(CGDirectDisplayID?.none)
-                    ForEach(manager.displays.filter { $0.id != display.id && $0.mirrorOf == nil }) {
-                        Text(verbatim: manager.name(of: $0)).tag(CGDirectDisplayID?.some($0.id))
-                    }
-                }
-            }
-            if canSwitchOff {
+            Toggle("Show in a Floating Window", isOn: Binding(get: { showsPicture }, set: { _ in DisplayShortcuts.perform(.pictureInPicture, on: display) }))
+            Button("More Settings…") { WindowPresenter.show(display) }
+            if hasMoreMenu {
                 Divider()
-                Button("Switch Off") { ConnectionController.shared.disconnect(display) }
+                changes
             }
         } label: {
-            Image(systemName: "ellipsis.circle").font(.caption)
+            Image(systemName: "ellipsis.circle").font(.system(size: 13))
         }
         .menuStyle(.button)
         .buttonStyle(.plain)
         .menuIndicator(.hidden)
         .fixedSize()
-        .foregroundStyle(.secondary)
+        .foregroundStyle(Theme.faintText)
         .help(Text("More for this display"))
+        .accessibilityLabel(Text("More for this display"))
+    }
+
+    /// What `DisplayPanelControl.more` adds to the menu.
+    @ViewBuilder
+    private var changes: some View {
+        if showsRotation {
+            Picker("Rotation", selection: Binding(get: { display.rotation }, set: { ConfigurationController.setRotation($0, on: display) })) {
+                ForEach([0, 90, 180, 270], id: \.self) { Text(verbatim: "\($0)°").tag($0) }
+            }
+        }
+        if manager.displays.count > 1 {
+            if !display.isMain && display.mirrorOf == nil {
+                Button("Make This the Main Display") { ConfigurationController.setMain(display) }
+            }
+            MirrorPicker(display: display)
+        }
+        if canSwitchOff {
+            Divider()
+            Button("Switch Off") { ConnectionController.shared.disconnect(display) }
+        }
     }
 
     @ViewBuilder

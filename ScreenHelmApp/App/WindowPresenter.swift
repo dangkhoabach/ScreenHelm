@@ -46,6 +46,12 @@ enum WindowPresenter {
         AppNavigationState.shared.sidebarSelection = section
     }
 
+    /// The Displays page with `display` chosen.
+    static func show(_ display: DisplayInfo) {
+        AppNavigationState.shared.displayKey = display.key
+        show(.displays)
+    }
+
     static func showSettings() {
         show(.settings)
     }
