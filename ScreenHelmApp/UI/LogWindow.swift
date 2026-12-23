@@ -177,7 +177,8 @@ struct LogSkeleton: View {
         }
         .padding(.horizontal, 16)
         .padding(.top, 17)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        // Cut at the end of a short window, not run over what is around it.
+        .frame(maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .topLeading)
         .clipped()
         .skeleton()
     }

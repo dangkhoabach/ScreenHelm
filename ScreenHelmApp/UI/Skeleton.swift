@@ -51,15 +51,15 @@ private struct SkeletonGroup: ViewModifier {
                             .offset(x: -width * 0.5 + phase * width * 1.5)
                     }
                     .mask(content)
-                    .onAppear {
-                        withAnimation(.linear(duration: 1.4).repeatForever(autoreverses: false)) { phase = 1 }
-                    }
                 }
             }
             .opacity(shown ? 1 : 0)
             .task {
                 try? await Task.sleep(for: Self.delay)
                 withAnimation(.easeIn(duration: 0.2)) { shown = true }
+                // Not as the view appears: the first layout may still change its
+                // width, and that stops an animation already running.
+                withAnimation(.linear(duration: 1.4).repeatForever(autoreverses: false)) { phase = 1 }
             }
             .allowsHitTesting(false)
             .accessibilityElement(children: .ignore)
@@ -96,7 +96,9 @@ struct SkeletonRows: View {
         }
         .padding(.horizontal, fills ? 14 : 0)
         .padding(.vertical, fills ? 10 : 4)
-        .frame(maxWidth: .infinity, maxHeight: fills ? .infinity : nil, alignment: .topLeading)
+        // Cut at the end of a short pane, not run over what is around it.
+        .frame(maxWidth: .infinity, minHeight: fills ? 0 : nil, maxHeight: fills ? .infinity : nil, alignment: .topLeading)
+        .clipped()
         .skeleton()
     }
 }
@@ -119,7 +121,8 @@ struct SkeletonCode: View {
             }
         }
         .padding(12)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .frame(maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .topLeading)
+        .clipped()
         .skeleton()
     }
 }

@@ -478,6 +478,15 @@ struct DDCServiceTests {
         #expect(model.hasRead && model.lines.isEmpty)
     }
 
+    /// In a pane shorter than they are, the placeholders are cut at its end:
+    /// they once ran over what stands above and below.
+    @Test func placeholdersFitAShortPane() {
+        let pane = CGSize(width: 560, height: 120)
+        #expect(NSHostingController(rootView: LogSkeleton()).sizeThatFits(in: pane).height <= pane.height)
+        #expect(NSHostingController(rootView: SkeletonRows()).sizeThatFits(in: pane).height <= pane.height)
+        #expect(NSHostingController(rootView: SkeletonCode()).sizeThatFits(in: pane).height <= pane.height)
+    }
+
     /// The panel's quick switches: only those chosen, only those the display
     /// has, always in the same order.
     @Test func panelQuickSwitchesFollowTheChoiceAndTheDisplay() {

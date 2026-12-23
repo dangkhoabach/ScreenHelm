@@ -210,7 +210,7 @@ Tests:
 
 ```zsh
 cd ScreenHelmCore && swift test   # 133 tests
-xcodebuild test -project ScreenHelm.xcodeproj -scheme ScreenHelmApp -destination 'platform=macOS'   # 94 tests
+xcodebuild test -project ScreenHelm.xcodeproj -scheme ScreenHelmApp -destination 'platform=macOS'   # 95 tests
 ```
 
 The tests that change real displays (they make virtual screens, move the brightness and put it
