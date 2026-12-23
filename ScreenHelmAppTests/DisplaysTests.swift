@@ -295,6 +295,79 @@ struct DDCServiceTests {
     }
 }
 
+/// The volume shortcuts on a monitor made of code.
+@MainActor
+@Suite(.serialized)
+struct VolumeShortcutTests {
+    private let display = DisplayInfo(id: 9002, key: "volume-test", identity: DisplayIdentity(vendor: 1, product: 1, serial: 1), kind: .external,
+                                      systemName: "Test Monitor", isMain: false, bounds: .zero, rotation: 0, mirrorOf: nil, hasAppleBrightness: false)
+
+    /// Connects `monitor` while it doesn't answer, so its volume isn't known.
+    private func connectSilent(_ monitor: FakeMonitor) async throws {
+        monitor.answers = false
+        DDCController.shared.connect([display], through: [display.id: monitor])
+        try await Task.sleep(for: .milliseconds(1600))
+        #expect(DDCController.shared.fraction(.volume, on: display) == nil)
+    }
+
+    private func settle(_ monitor: FakeMonitor) async throws {
+        for _ in 0..<40 where DDCController.shared.fraction(.volume, on: display) == nil { try await Task.sleep(for: .milliseconds(50)) }
+        try await Task.sleep(for: .milliseconds(100))
+        await DDCService.shared.flush(display.id)
+    }
+
+    /// A step was once taken from an assumed 50%: 30 went to 56.
+    @Test func theMonitorIsAskedWhenItsVolumeIsNotKnown() async throws {
+        defer { DDCController.shared.rediscover() }
+        let monitor = FakeMonitor()
+        try await connectSilent(monitor)
+        monitor.answers = true
+        DisplayShortcuts.changeVolume(of: display, key: .soundUp, fine: false)
+        // Pressed again before there is an answer: one step, not three.
+        DisplayShortcuts.changeVolume(of: display, key: .soundUp, fine: false)
+        DisplayShortcuts.changeVolume(of: display, key: .soundUp, fine: false)
+        try await settle(monitor)
+        #expect(monitor.values[0x62] == 31)
+    }
+
+    @Test func aMonitorThatDoesNotSayStartsLow() async throws {
+        defer { DDCController.shared.rediscover() }
+        let monitor = FakeMonitor()
+        try await connectSilent(monitor)
+        DisplayShortcuts.changeVolume(of: display, key: .soundUp, fine: false)
+        try await settle(monitor)
+        #expect(monitor.values[0x62] == 19)
+        // Known from here on, so the next step comes at once.
+        DisplayShortcuts.changeVolume(of: display, key: .soundDown, fine: false)
+        #expect(DDCController.shared.value(.volume, on: display) == 13)
+    }
+
+    /// Turning down once stuck where a step rounds up: 19 of 100 is just
+    /// above three sixteenths, so the next step down was 19 again.
+    @Test func everyStepMovesTheVolumeAllTheWay() async throws {
+        defer { DDCController.shared.rediscover() }
+        let ddc = DDCController.shared, monitor = FakeMonitor()
+        ddc.connect([display], through: [display.id: monitor])
+        // What the test before left is known until this monitor has answered.
+        for _ in 0..<40 where ddc.value(.volume, on: display) != 30 { try await Task.sleep(for: .milliseconds(50)) }
+        #expect(ddc.value(.volume, on: display) == 30)
+        for (key, end) in [(MediaKeyTap.Key.soundDown, UInt16(0)), (.soundUp, 100), (.soundDown, 0)] {
+            for fine in [false, true] {
+                ddc.set(end == 0 ? 100 : 0, for: .volume, on: display)
+                var last = ddc.value(.volume, on: display), steps = 0
+                while last != end, steps < 100 {
+                    DisplayShortcuts.changeVolume(of: display, key: key, fine: fine)
+                    #expect(ddc.value(.volume, on: display) != last)
+                    last = ddc.value(.volume, on: display)
+                    steps += 1
+                }
+                #expect(steps == (fine ? 64 : 16))
+            }
+        }
+        await DDCService.shared.flush(display.id)
+    }
+}
+
 @MainActor
 @Suite struct DDCDiscoveryTests {
     private func candidate(_ id: CGDirectDisplayID, location: String = "", vendor: UInt32 = 0x10AC, product: UInt32 = 0xA0F1,
@@ -485,6 +558,20 @@ struct DDCServiceTests {
         #expect(NSHostingController(rootView: LogSkeleton()).sizeThatFits(in: pane).height <= pane.height)
         #expect(NSHostingController(rootView: SkeletonRows()).sizeThatFits(in: pane).height <= pane.height)
         #expect(NSHostingController(rootView: SkeletonCode()).sizeThatFits(in: pane).height <= pane.height)
+    }
+
+    /// A value the monitor hasn't told once looked exactly like one of 50%.
+    @Test func anUnknownMonitorValueDoesntLookLikeAKnownOne() throws {
+        func picture(_ fraction: Double?) throws -> Data {
+            let host = NSHostingView(rootView: DDCSlider(title: "Volume", symbol: "speaker.wave.2", fraction: fraction) { _ in }.frame(width: 400, height: 40))
+            host.frame = NSRect(x: 0, y: 0, width: 400, height: 40)
+            host.layoutSubtreeIfNeeded()
+            let rep = try #require(host.bitmapImageRepForCachingDisplay(in: host.bounds))
+            host.cacheDisplay(in: host.bounds, to: rep)
+            return try #require(rep.tiffRepresentation)
+        }
+        #expect(try picture(0.5) == picture(0.5))
+        #expect(try picture(nil) != picture(0.5))
     }
 
     /// The panel's quick switches: only those chosen, only those the display

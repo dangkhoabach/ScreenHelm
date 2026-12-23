@@ -178,7 +178,26 @@ enum DisplayShortcuts {
             DisplayOSD.shared.show(muted ? .volume : .muted, value: muted ? (ddc.fraction(.volume, on: display) ?? 0) : 0, on: display)
             return
         }
-        let next = BrightnessCurve.step(from: ddc.fraction(.volume, on: display) ?? 0.5, up: key == .soundUp, fine: fine)
+        guard let volume = ddc.fraction(.volume, on: display) else {
+            ddc.ask(.volume, of: display) {
+                stepVolume(of: display, from: ddc.fraction(.volume, on: display) ?? unknownVolume, up: key == .soundUp, fine: fine)
+            }
+            return
+        }
+        stepVolume(of: display, from: volume, up: key == .soundUp, fine: fine)
+    }
+
+    /// Where the steps start on a monitor that doesn't say how loud it is:
+    /// low, so that the first one is never a loud surprise.
+    private static let unknownVolume = 0.125
+
+    private static func stepVolume(of display: DisplayInfo, from volume: Double, up: Bool, fine: Bool) {
+        let ddc = DDCController.shared
+        let now = ddc.value(.volume, on: display)
+        var next = volume
+        // The monitor takes whole numbers: a step that rounds back to where it is now would never get past it.
+        repeat { next = BrightnessCurve.step(from: next, up: up, fine: fine) }
+        while next > 0 && next < 1 && ddc.value(for: next, of: .volume, on: display) == now
         ddc.setFraction(next, for: .volume, on: display)
         // A monitor left muted stays silent whatever its volume says.
         if ddc.value(.mute, on: display) == DDCPacket.muteOn { ddc.set(DDCPacket.muteOff, for: .mute, on: display) }

@@ -101,6 +101,8 @@ final class DDCController {
     @ObservationIgnored private var ports: [CGDirectDisplayID: AppleSiliconDDCTransport] = [:]
     @ObservationIgnored private var started = false
     @ObservationIgnored private var saveWork: [CGDirectDisplayID: DispatchWorkItem] = [:]
+    @ObservationIgnored private var seeding: Task<Void, Never>?
+    @ObservationIgnored private var asking: Set<CGDirectDisplayID> = []
     @ObservationIgnored private let log = Logger(subsystem: "com.dangkhoabach.screenhelm", category: "displays")
 
     private init() {}
@@ -130,9 +132,14 @@ final class DDCController {
         var transports: [CGDirectDisplayID: any DDCTransport] = [:]
         for (display, port) in matched { transports[display] = ports[port].transport }
         self.ports = matched.mapValues { ports[$0].transport }
-        available = Set(transports.keys)
         log.info("DDC ports: \(ports.count), matched to displays: \(matched.count)")
-        Task {
+        connect(displays, through: transports)
+    }
+
+    /// Uses these connections from now on, and asks each monitor what it is set to.
+    func connect(_ displays: [DisplayInfo], through transports: [CGDirectDisplayID: any DDCTransport]) {
+        available = Set(transports.keys)
+        seeding = Task {
             await DDCService.shared.setTransports(transports)
             for display in displays where transports[display.id] != nil {
                 let profile = DisplayManager.shared.profile(for: display)
@@ -162,6 +169,23 @@ final class DDCController {
         values[display.id] = seeded
     }
 
+    /// Asks for a setting that isn't known, and calls back when the monitor
+    /// has answered or given up. What is asked for meanwhile is dropped:
+    /// nothing on screen has shown yet that a press was taken.
+    func ask(_ code: VCPCode, of display: DisplayInfo, then act: @escaping @MainActor () -> Void) {
+        guard asking.insert(display.id).inserted else { return }
+        Task {
+            // Two reads at once would take each other's answers.
+            await seeding?.value
+            if values[display.id]?[code.rawValue] == nil, let answer = await DDCService.shared.read(code.rawValue, from: display.id),
+               values[display.id]?[code.rawValue] == nil {
+                values[display.id, default: [:]][code.rawValue] = answer
+            }
+            asking.remove(display.id)
+            act()
+        }
+    }
+
     /// The display's EDID, read from its port; nil for displays without one.
     func edid(of display: DisplayInfo) -> Data? {
         ports[display.id]?.edid()
@@ -187,8 +211,13 @@ final class DDCController {
     }
 
     func setFraction(_ fraction: Double, for code: VCPCode, on display: DisplayInfo) {
+        set(value(for: fraction, of: code, on: display), for: code, on: display)
+    }
+
+    /// What the monitor is sent for 0…1 of its range.
+    func value(for fraction: Double, of code: VCPCode, on display: DisplayInfo) -> UInt16 {
         let maximum = values[display.id]?[code.rawValue]?.maximum ?? 100
-        set(DDCPacket.value(for: fraction, maximum: maximum == 0 ? 100 : maximum), for: code, on: display)
+        return DDCPacket.value(for: fraction, maximum: maximum == 0 ? 100 : maximum)
     }
 
     func set(_ value: UInt16, for code: VCPCode, on display: DisplayInfo) {

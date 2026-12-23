@@ -1,6 +1,37 @@
 import ScreenHelmCore
 import SwiftUI
 
+/// One setting of a monitor. Until its value is known the slider is faded
+/// and marked Unknown, since its knob has to stand somewhere; it can be
+/// moved all the same.
+struct DDCSlider: View {
+    let title: LocalizedStringKey
+    let symbol: String
+    let fraction: Double?
+    let set: (Double) -> Void
+
+    var body: some View {
+        LabeledContent {
+            HStack {
+                Slider(value: Binding(get: { fraction ?? 0.5 }, set: { set($0) }), in: 0...1)
+                    .labelsHidden()
+                    .opacity(fraction == nil ? 0.4 : 1)
+                    .accessibilityLabel(Text(title))
+                    .accessibilityValue(value)
+                // As wide either way, so the slider keeps its length under the pointer.
+                value.monospacedDigit().foregroundStyle(.secondary).frame(width: 66, alignment: .trailing)
+                    .accessibilityHidden(true)
+            }
+        } label: {
+            Label(title, systemImage: symbol)
+        }
+    }
+
+    private var value: Text {
+        fraction.map { Text(verbatim: "\(Int(($0 * 100).rounded()))%") } ?? Text("Unknown")
+    }
+}
+
 /// What a monitor lets a Mac set over its cable: contrast, volume, input,
 /// power and color gains, with the settings for monitors that need coaxing.
 struct DDCSection: View {
@@ -67,7 +98,7 @@ struct DDCSection: View {
         } header: {
             Text("Picture and Sound")
         } footer: {
-            Text("A slider that does nothing means the monitor doesn't have that setting. Values are remembered here, since monitors are slow and unreliable at reporting them.")
+            Text("A slider that does nothing means the monitor doesn't have that setting. Values are remembered here, since monitors are slow and unreliable at reporting them; one marked Unknown is known once you move its slider.")
         }
     }
 
@@ -183,14 +214,7 @@ struct DDCSection: View {
     }
 
     private func slider(_ title: LocalizedStringKey, _ code: VCPCode, symbol: String) -> some View {
-        LabeledContent {
-            Slider(value: Binding(
-                get: { ddc.fraction(code, on: display) ?? 0.5 },
-                set: { ddc.setFraction($0, for: code, on: display) }
-            ), in: 0...1)
-        } label: {
-            Label(title, systemImage: symbol)
-        }
+        DDCSlider(title: title, symbol: symbol, fraction: ddc.fraction(code, on: display)) { ddc.setFraction($0, for: code, on: display) }
     }
 
     private func addControl() {

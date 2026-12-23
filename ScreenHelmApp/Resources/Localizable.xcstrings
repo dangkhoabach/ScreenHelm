@@ -274,12 +274,12 @@
         }
       }
     },
-    "A slider that does nothing means the monitor doesn't have that setting. Values are remembered here, since monitors are slow and unreliable at reporting them.": {
+    "A slider that does nothing means the monitor doesn't have that setting. Values are remembered here, since monitors are slow and unreliable at reporting them; one marked Unknown is known once you move its slider.": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Thanh trượt không có tác dụng nghĩa là màn hình không có cài đặt đó. Các giá trị được ghi nhớ tại đây, vì màn hình báo lại chậm và không đáng tin."
+            "value": "Thanh trượt không có tác dụng nghĩa là màn hình không có cài đặt đó. Các giá trị được ghi nhớ tại đây, vì màn hình báo lại chậm và không đáng tin; mục ghi Chưa rõ sẽ có giá trị khi bạn kéo thanh trượt của nó."
           }
         }
       }
@@ -4684,6 +4684,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hoàn tác mọi thứ ScreenHelm đã áp lên màn hình"
+          }
+        }
+      }
+    },
+    "Unknown": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa rõ"
           }
         }
       }
