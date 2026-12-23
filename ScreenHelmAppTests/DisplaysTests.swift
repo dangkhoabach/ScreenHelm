@@ -1027,6 +1027,36 @@ struct DisplayArrangementChangingTests {
         let after = try #require(brightness.nits(for: builtIn))
         #expect(abs(after - before) < before * 0.03, "\(before) nits before, \(after) after")
     }
+
+    /// The extended range takes about a second to fade in, and the figure in
+    /// nits is right all the way. The slider goes a hair past 100%, so
+    /// nothing gets brighter and the figure has nowhere to go.
+    @Test func theNitsFigureStaysRightWhileXDRBoostFadesIn() async throws {
+        let manager = DisplayManager.shared
+        manager.refresh()
+        guard let builtIn = manager.displays.first(where: { $0.kind == .builtIn }), XDRController.shared.isAvailable(for: builtIn) else { return }
+        let brightness = BrightnessController.shared, xdr = XDRController.shared
+        let wasOn = manager.profile(for: builtIn).xdrBoost
+        defer { xdr.setEnabled(wasOn, for: builtIn) }
+        defer { xdr.stopAll() }
+        // Still on from another test, it would have nothing to fade in.
+        func range() -> Double { Double(xdr.screen(for: builtIn.id)?.maximumExtendedDynamicRangeColorComponentValue ?? 1) }
+        for _ in 0..<80 where range() > 1.5 { try await Task.sleep(for: .milliseconds(250)) }
+        try #require(range() < 1.5, "the extended range is at \(range())")
+        try await Task.sleep(for: .milliseconds(300))
+        let before = try #require(brightness.nits(for: builtIn))
+
+        xdr.setEnabled(true, for: builtIn)
+        xdr.setSlider(1.0001, for: builtIn)
+        #expect(xdr.isActive)
+        var figures: [Double] = []
+        for _ in 0..<40 {
+            figures.append(try #require(brightness.nits(for: builtIn)))
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        let lowest = try #require(figures.min()), highest = try #require(figures.max())
+        #expect(lowest > before * 0.9 && highest < before * 1.1, "\(before) nits before, \(lowest) to \(highest) while fading in")
+    }
 }
 
 /// The override file installer, pointed at a folder of the test's own and

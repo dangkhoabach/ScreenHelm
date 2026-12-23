@@ -157,10 +157,21 @@ final class XDRController {
 
     func isBoosting(_ display: CGDirectDisplayID) -> Bool { sliders[display] != nil }
 
-    /// What white shows at now, with the extended range on: the panel's
-    /// peak over the room macOS gives above white. (The room it "could"
-    /// give is a fixed 16 on these panels and says nothing about white.)
+    /// What white shows at now on the built-in display: its backlight over
+    /// the room macOS gives above white. The backlight goes to its peak
+    /// about a second after the extended range is asked for and stays there
+    /// for some 15 s after; as long as anything shows HDR, too.
+    func builtInWhiteNits(_ display: CGDirectDisplayID) -> Double? {
+        let headroom = Double(screen(for: display)?.maximumExtendedDynamicRangeColorComponentValue ?? 1)
+        return DisplayPrivateAPIs.builtInNits().map { $0 / max(1, headroom) }
+    }
+
+    /// What white shows at now, with the extended range on. The backlight
+    /// of an external display can't be read, so it is taken to be at the
+    /// panel's peak. (The room macOS "could" give is a fixed 16 on these
+    /// panels and says nothing about white.)
     private func sdrNits(of display: CGDirectDisplayID) -> Double {
+        if CGDisplayIsBuiltin(display) != 0, let white = builtInWhiteNits(display) { return white }
         let headroom = Double(screen(for: display)?.maximumExtendedDynamicRangeColorComponentValue ?? 1)
         return headroom > 1.05 ? XDRBoost.panelPeakNits / headroom : 500
     }

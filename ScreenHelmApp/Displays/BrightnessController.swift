@@ -255,11 +255,7 @@ final class BrightnessController {
     /// by nits and to the on-screen display, if that shows its brightness.
     private func readPanelNits() {
         guard let builtIn = DisplayManager.shared.displays.first(where: { $0.kind == .builtIn }) else { return }
-        // The backlight stays at its peak for some 15 s after XDR boost, and
-        // as long as anything shows HDR; the extended range says how far
-        // white is below it.
-        let range = Double(XDRController.shared.screen(for: builtIn.id)?.maximumExtendedDynamicRangeColorComponentValue ?? 1)
-        let nits = DisplayPrivateAPIs.builtInNits().map { $0 / max(1, range) }
+        let nits = XDRController.shared.builtInWhiteNits(builtIn.id)
         guard nits != panelNits else { return }
         panelNits = nits
         BrightnessSyncController.shared.sourceChanged()
