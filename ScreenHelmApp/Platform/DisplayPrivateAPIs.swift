@@ -166,8 +166,9 @@ enum DisplayPrivateAPIs {
         _ = unregisterBrightness?(display, observer)
     }
 
-    /// What the built-in panel is putting out now, in nits, read from its
-    /// framebuffer; nil on a Mac without one.
+    /// The most the built-in panel's backlight gives now, in nits, read
+    /// from its framebuffer; nil on a Mac without one. White is below it by
+    /// the display's extended range, 1.2 times at rest and more with HDR.
     static func builtInNits() -> Double? {
         var iterator: io_iterator_t = 0
         guard IOServiceGetMatchingServices(kIOMainPortDefault, IOServiceMatching("IOMobileFramebuffer"), &iterator) == KERN_SUCCESS else { return nil }

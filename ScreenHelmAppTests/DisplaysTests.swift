@@ -634,7 +634,9 @@ struct DisplayChangingTests {
         try await Task.sleep(for: .milliseconds(400))
         #expect(changed.withLock { $0 })
         let panel = try #require(DisplayPrivateAPIs.builtInNits())
-        #expect(brightness.nits(for: builtIn) == panel)
+        let range = XDRController.shared.screen(for: builtIn.id)?.maximumExtendedDynamicRangeColorComponentValue ?? 1
+        let nits = try #require(brightness.nits(for: builtIn))
+        #expect(abs(nits - panel / Double(range)) < 1)
     }
 
     /// The colour table written, read back, and given back.
@@ -1000,6 +1002,30 @@ struct DisplayArrangementChangingTests {
         xdr.setEnabled(false, for: builtIn)
         #expect(!xdr.isActive)
         #expect(brightness.value(for: builtIn) == 1)
+    }
+
+    /// macOS keeps the backlight at the panel's peak for some 15 s after
+    /// the extended range was last used, with white as bright as before; the
+    /// figure in nits is white's. The range is switched on with one pixel,
+    /// so nothing gets brighter.
+    @Test func theNitsFigureIsBackRightAfterXDRBoost() async throws {
+        let manager = DisplayManager.shared
+        manager.refresh()
+        guard let builtIn = manager.displays.first(where: { $0.kind == .builtIn }), XDRController.shared.isAvailable(for: builtIn),
+              let frame = XDRController.shared.screen(for: builtIn.id)?.frame else { return }
+        let brightness = BrightnessController.shared
+        try await Task.sleep(for: .milliseconds(300))
+        let before = try #require(brightness.nits(for: builtIn))
+
+        let trigger = try #require(EDRLayerWindow(frame: NSRect(x: frame.minX, y: frame.maxY - 1, width: 1, height: 1), value: 1.6, multiply: false))
+        try await Task.sleep(for: .milliseconds(2500))
+        trigger.close()
+        brightness.boostEnded()
+        try await Task.sleep(for: .milliseconds(400))
+        let backlight = try #require(DisplayPrivateAPIs.builtInNits())
+        #expect(backlight > before * 1.5, "the backlight is at \(backlight) nits, so there is nothing to tell apart")
+        let after = try #require(brightness.nits(for: builtIn))
+        #expect(abs(after - before) < before * 0.03, "\(before) nits before, \(after) after")
     }
 }
 

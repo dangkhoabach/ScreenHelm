@@ -132,7 +132,7 @@ final class XDRController {
 
     var isActive: Bool { !sliders.isEmpty }
 
-    private func screen(for display: CGDirectDisplayID) -> NSScreen? {
+    func screen(for display: CGDirectDisplayID) -> NSScreen? {
         NSScreen.screens.first { ($0.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value == display }
     }
 

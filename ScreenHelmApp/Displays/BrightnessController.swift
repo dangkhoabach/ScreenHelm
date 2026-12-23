@@ -15,14 +15,15 @@ final class BrightnessController {
     private(set) var values: [CGDirectDisplayID: Double] = [:]
     /// Displays on a reference preset that holds their brightness in place.
     private(set) var locked: Set<CGDirectDisplayID> = []
-    /// What the built-in panel puts out, in nits. Its framebuffer reports a
-    /// new level some 20 ms after the backlight is set, so this is read a
-    /// moment after each change, not when the figure is drawn.
+    /// What white shows at on the built-in panel, in nits. Its framebuffer
+    /// reports a new level some 20 ms after the backlight is set, so this is
+    /// read a moment after each change, not when the figure is drawn.
     private(set) var panelNits: Double?
 
     @ObservationIgnored private var started = false
     @ObservationIgnored private var observed: Set<CGDirectDisplayID> = []
     @ObservationIgnored private var saveWork: [CGDirectDisplayID: DispatchWorkItem] = [:]
+    @ObservationIgnored private var settleWork: DispatchWorkItem?
     @ObservationIgnored private let log = Logger(subsystem: "com.dangkhoabach.screenhelm", category: "displays")
 
     private var settings: AppSettings { SettingsViewModel.shared.settings }
@@ -33,6 +34,11 @@ final class BrightnessController {
         guard !started else { return }
         started = true
         DisplayManager.shared.onChange.append { [weak self] woke in self?.displaysChanged(woke: woke) }
+        // The extended range fades in and out over a second, with this sent
+        // for every step; a figure read midway is put right once it is done.
+        NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { _ in
+            MainActor.assumeIsolated { BrightnessController.shared.readPanelNitsOnceSettled() }
+        }
         displaysChanged(woke: false)
     }
 
@@ -229,24 +235,35 @@ final class BrightnessController {
 
     /// What the built-in display puts out, when it can be read.
     func nits(for display: DisplayInfo) -> Double? {
-        // While boosted the framebuffer reports the backlight's peak, not white.
         if let boosted = XDRController.shared.nits(for: display) { return boosted }
         return display.kind == .builtIn && !XDRController.shared.isActive ? panelNits : nil
     }
 
-    /// Reads the built-in panel's nits once it has taken the new level; a
-    /// changed figure goes on to the displays following it by nits and to
-    /// the on-screen display, if that shows the panel's brightness.
+    /// Reads the built-in panel's nits once it has taken the new level.
     private func readPanelNitsSoon() {
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { [weak self] in
-            guard let self else { return }
-            let nits = DisplayPrivateAPIs.builtInNits()
-            guard nits != panelNits else { return }
-            panelNits = nits
-            guard let builtIn = DisplayManager.shared.displays.first(where: { $0.kind == .builtIn }) else { return }
-            BrightnessSyncController.shared.sourceChanged()
-            if DisplayOSD.shared.brightnessDisplay == builtIn.id { DisplayShortcuts.showBrightnessOSD(for: builtIn) }
-        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { [weak self] in self?.readPanelNits() }
+    }
+
+    private func readPanelNitsOnceSettled() {
+        settleWork?.cancel()
+        let work = DispatchWorkItem { [weak self] in self?.readPanelNits() }
+        settleWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1, execute: work)
+    }
+
+    /// A changed figure goes on to the displays following the built-in one
+    /// by nits and to the on-screen display, if that shows its brightness.
+    private func readPanelNits() {
+        guard let builtIn = DisplayManager.shared.displays.first(where: { $0.kind == .builtIn }) else { return }
+        // The backlight stays at its peak for some 15 s after XDR boost, and
+        // as long as anything shows HDR; the extended range says how far
+        // white is below it.
+        let range = Double(XDRController.shared.screen(for: builtIn.id)?.maximumExtendedDynamicRangeColorComponentValue ?? 1)
+        let nits = DisplayPrivateAPIs.builtInNits().map { $0 / max(1, range) }
+        guard nits != panelNits else { return }
+        panelNits = nits
+        BrightnessSyncController.shared.sourceChanged()
+        if DisplayOSD.shared.brightnessDisplay == builtIn.id { DisplayShortcuts.showBrightnessOSD(for: builtIn) }
     }
 
     // MARK: - Displays coming and going
