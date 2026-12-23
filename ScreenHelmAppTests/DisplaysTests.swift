@@ -461,6 +461,23 @@ struct DDCServiceTests {
         #expect(lines.contains { $0.message.contains(marker) && $0.category == "test" })
     }
 
+    /// Placeholders stand in the log window until its first read is over, and
+    /// never again: not for a cleared log, nor while later lines are read.
+    @Test func theLogHasPlaceholdersOnlyUntilItsFirstRead() async throws {
+        Logger(subsystem: LogReader.subsystem, category: "test").info("placeholder test")
+        let model = LogModel()
+        #expect(!model.hasRead)
+        model.start()
+        defer { model.stop() }
+        #expect(!model.hasRead)
+        for _ in 0..<200 where !model.hasRead { try await Task.sleep(for: .milliseconds(50)) }
+        #expect(model.hasRead && !model.lines.isEmpty)
+        model.clear()
+        model.stop()
+        model.start()
+        #expect(model.hasRead && model.lines.isEmpty)
+    }
+
     /// The panel's quick switches: only those chosen, only those the display
     /// has, always in the same order.
     @Test func panelQuickSwitchesFollowTheChoiceAndTheDisplay() {

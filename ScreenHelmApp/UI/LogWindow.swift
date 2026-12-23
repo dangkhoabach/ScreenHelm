@@ -50,10 +50,13 @@ final class LogModel {
     static let limit = 2000
 
     private(set) var lines: [LogLine] = []
-    private(set) var isReading = false
+    /// Whether the first read, the slow one, has finished: until then an
+    /// empty list means nothing.
+    private(set) var hasRead = false
     var search = ""
     var problemsOnly = false
 
+    @ObservationIgnored private var isReading = false
     @ObservationIgnored private let reader = LogReader()
     @ObservationIgnored private var lastDate = Date.distantPast
     @ObservationIgnored private var timer: Timer?
@@ -94,6 +97,7 @@ final class LogModel {
         Task {
             let new = await reader.entries(after: after)
             isReading = false
+            if !hasRead { hasRead = true }
             guard !new.isEmpty else { return }
             lastDate = new.last?.date ?? lastDate
             lines.append(contentsOf: new)
@@ -115,7 +119,6 @@ struct LogView: View {
                 Toggle("Problems only", isOn: $model.problemsOnly)
                     .toggleStyle(.checkbox)
                 Spacer()
-                if model.isReading && model.lines.isEmpty { ProgressView().controlSize(.small) }
                 Button("Copy") { model.copyShown() }
                 Button("Clear") { model.clear() }
             }
@@ -137,7 +140,9 @@ struct LogView: View {
                     .id(line.id)
                 }
                 .overlay {
-                    if model.shown.isEmpty && !model.isReading {
+                    if !model.hasRead {
+                        LogSkeleton()
+                    } else if model.shown.isEmpty {
                         Text("Nothing logged yet.").foregroundStyle(.secondary)
                     }
                 }
@@ -152,6 +157,29 @@ struct LogView: View {
         }
         .frame(minWidth: 560, minHeight: 320)
         .environment(\.locale, (AppLocale(rawValue: languageRaw) ?? .systemDefault).locale)
+    }
+}
+
+/// Stands for the lines while the log is read for the first time, in their columns.
+struct LogSkeleton: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            ForEach(0..<12, id: \.self) { index in
+                HStack(spacing: 8) {
+                    SkeletonBlock(width: 50)
+                    SkeletonBlock(width: 46).frame(width: 70, alignment: .leading)
+                    GeometryReader { proxy in
+                        SkeletonBlock(width: proxy.size.width * SkeletonBlock.fraction(index) * 0.8)
+                    }
+                    .frame(height: 10)
+                }
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 17)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .clipped()
+        .skeleton()
     }
 }
 
