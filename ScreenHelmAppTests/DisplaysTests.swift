@@ -1,6 +1,7 @@
 import AppKit
 import Carbon.HIToolbox
 import os
+import ScreenCaptureKit
 import ScreenHelmCore
 import SwiftUI
 import Testing
@@ -597,6 +598,45 @@ struct VolumeShortcutTests {
         let monitor = DisplayInfo(id: builtIn.id, key: "hdr-monitor-test", identity: DisplayIdentity(vendor: 0x61A9, product: 1, serial: 1), kind: .external,
                                   systemName: "HDR Monitor", isMain: false, bounds: .zero, rotation: 0, mirrorOf: nil, hasAppleBrightness: true)
         #expect(!XDRController.shared.isAvailable(for: monitor))
+    }
+
+    /// The layer that boosts a display is brighter than white itself, and
+    /// only its filter turns that into a brighter picture. Closed, it must be
+    /// gone at once: fading out, it was a white flash over the whole display.
+    /// Tried on a grey patch of the test's own in a corner of the screen.
+    @Test(.enabled(if: CGPreflightScreenCaptureAccess())) func closingTheBoostLayerDoesntFlashWhite() async throws {
+        let screen = try #require(NSScreen.screens.first)
+        let frame = NSRect(x: screen.frame.minX, y: screen.frame.minY, width: 160, height: 160)
+        let patch = NSWindow(contentRect: frame, styleMask: [], backing: .buffered, defer: false)
+        patch.isReleasedWhenClosed = false
+        patch.level = NSWindow.Level(rawValue: Int(CGShieldingWindowLevel()))
+        patch.ignoresMouseEvents = true
+        patch.backgroundColor = NSColor(srgbRed: 0.25, green: 0.25, blue: 0.25, alpha: 1)
+        patch.orderFrontRegardless()
+        defer { patch.orderOut(nil) }
+
+        let content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
+        let display = try #require(content.displays.first { $0.displayID == CGMainDisplayID() })
+        let filter = SCContentFilter(display: display, excludingWindows: [])
+        let configuration = SCStreamConfiguration()
+        configuration.sourceRect = CGRect(x: 0, y: screen.frame.height - 160, width: 160, height: 160)
+        configuration.width = 160
+        configuration.height = 160
+        configuration.showsCursor = false
+        func grey() async throws -> Double {
+            let image = try await SCScreenshotManager.captureImage(contentFilter: filter, configuration: configuration)
+            return Double(try #require(NSBitmapImageRep(cgImage: image).colorAt(x: 80, y: 80)).greenComponent)
+        }
+
+        for _ in 0..<3 {
+            let layer = try #require(EDRLayerWindow(frame: frame, value: 2, multiply: true))
+            try await Task.sleep(for: .milliseconds(300))
+            let boosted = try await grey()
+            layer.close()
+            let closing = try await grey()
+            #expect(closing < boosted + 0.02, "\(boosted) while boosted, \(closing) while closing")
+            try await Task.sleep(for: .milliseconds(300))
+        }
     }
 }
 

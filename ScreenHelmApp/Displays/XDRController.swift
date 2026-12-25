@@ -37,6 +37,9 @@ final class EDRLayerWindow {
         window.isOpaque = false
         window.backgroundColor = .clear
         window.hasShadow = false
+        // Closing, a window fades out, and the filter doesn't last through
+        // that: the layer would flash its own white over the whole display.
+        window.animationBehavior = .none
         window.collectionBehavior = [.stationary, .canJoinAllSpaces, .ignoresCycle, .fullScreenAuxiliary]
         let view = NSView(frame: NSRect(origin: .zero, size: frame.size))
         view.wantsLayer = true
