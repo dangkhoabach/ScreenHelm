@@ -129,8 +129,8 @@ enum DisplayPrivateAPIs {
     private static let registerBrightness = symbol(displayServices, "DisplayServicesRegisterForBrightnessChangeNotifications", as: RegisterBrightness.self)
     private static let unregisterBrightness = symbol(displayServices, "DisplayServicesUnregisterForBrightnessChangeNotifications", as: UnregisterBrightness.self)
 
-    /// A display whose backlight macOS itself controls: the built-in one
-    /// and Apple's own monitors.
+    /// A display whose brightness macOS itself controls: the built-in one,
+    /// Apple's own monitors and, since macOS 15, any monitor in HDR mode.
     static func hasAppleBrightness(_ display: CGDirectDisplayID) -> Bool {
         guard getBrightness != nil, setBrightnessCall != nil else { return false }
         return canChange?(display) ?? false

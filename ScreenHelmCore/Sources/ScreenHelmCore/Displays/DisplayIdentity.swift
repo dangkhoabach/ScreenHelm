@@ -42,6 +42,9 @@ public struct DisplayIdentity: Codable, Hashable, Sendable {
         self.location = location
     }
 
+    /// Made by Apple, whose vendor number is the same on every display.
+    public var isApple: Bool { vendor == 0x610 }
+
     private var modelKey: String {
         String(format: "%04x-%04x-%08x", vendor, product, serial)
     }

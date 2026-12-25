@@ -137,9 +137,11 @@ final class XDRController {
     }
 
     /// An Apple XDR panel: its backlight is macOS's to set, and it has
-    /// room well above white.
+    /// room well above white. Both are true of any maker's monitor in HDR
+    /// mode as well, but at full brightness that has no room left to boost
+    /// into, so the maker counts too.
     func isAvailable(for display: DisplayInfo) -> Bool {
-        display.hasAppleBrightness && (screen(for: display.id)?.maximumPotentialExtendedDynamicRangeColorComponentValue ?? 1) > 1.5
+        display.identity.isApple && display.hasAppleBrightness && (screen(for: display.id)?.maximumPotentialExtendedDynamicRangeColorComponentValue ?? 1) > 1.5
     }
 
     func isEnabled(for display: DisplayInfo) -> Bool {

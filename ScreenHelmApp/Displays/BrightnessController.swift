@@ -236,7 +236,7 @@ final class BrightnessController {
     /// What the built-in display puts out, when it can be read.
     func nits(for display: DisplayInfo) -> Double? {
         if let boosted = XDRController.shared.nits(for: display) { return boosted }
-        return display.kind == .builtIn && !XDRController.shared.isActive ? panelNits : nil
+        return display.kind == .builtIn ? panelNits : nil
     }
 
     /// Reads the built-in panel's nits once it has taken the new level.

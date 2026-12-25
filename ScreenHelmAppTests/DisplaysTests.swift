@@ -587,6 +587,17 @@ struct VolumeShortcutTests {
             #expect(DisplayPanelBlock.quickSwitches(for: display, controls: [.xdr, .brightness]) == shown.filter { $0 == .xdr })
         }
     }
+
+    /// Another maker's monitor in HDR mode has a brightness macOS sets and
+    /// room above white, as an Apple XDR panel has, but none of it for boost.
+    /// The built-in display's number stands in for such a monitor's screen.
+    @Test func anotherMakersHDRMonitorIsNoXDRDisplay() throws {
+        DisplayManager.shared.refresh()
+        guard let builtIn = DisplayManager.shared.displays.first(where: { $0.kind == .builtIn }), XDRController.shared.isAvailable(for: builtIn) else { return }
+        let monitor = DisplayInfo(id: builtIn.id, key: "hdr-monitor-test", identity: DisplayIdentity(vendor: 0x61A9, product: 1, serial: 1), kind: .external,
+                                  systemName: "HDR Monitor", isMain: false, bounds: .zero, rotation: 0, mirrorOf: nil, hasAppleBrightness: true)
+        #expect(!XDRController.shared.isAvailable(for: monitor))
+    }
 }
 
 /// Tests that change real displays: they make a virtual one, dim it, switch
